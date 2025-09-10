@@ -1,0 +1,50 @@
+{
+  "name": "🌐 Plugga Ecosystem",
+  "children": [
+    {
+      "name": "📚 Learning",
+      "children": [
+        { "name": "📝 Notes" },
+        { "name": "🎨 Draw Mode" },
+        { "name": "📖 Flashcards" },
+        { "name": "🎯 Quizzes" }
+      ]
+    },
+    {
+      "name": "⚙️ Tools",
+      "children": [
+        { "name": "📂 File Manager" },
+        { "name": "💡 Mindmaps" },
+        { "name": "🧮 Calculators" },
+        { "name": "📊 Analytics" }
+      ]
+    },
+    {
+      "name": "🤝 Community",
+      "children": [
+        { "name": "💬 Chat" },
+        { "name": "🌍 Groups" },
+        { "name": "🏆 Leaderboards" },
+        { "name": "🎓 Tutors" }
+      ]
+    },
+    {
+      "name": "🚀 Integrations",
+      "children": [
+        { "name": "🔗 Google Drive" },
+        { "name": "📧 Email" },
+        { "name": "💻 GitHub" },
+        { "name": "☁️ Cloud Sync" }
+      ]
+    },
+    {
+      "name": "🛠 Dev",
+      "children": [
+        { "name": "🐍 Python SDK" },
+        { "name": "📦 API" },
+        { "name": "⚡ Plugins" },
+        { "name": "🧩 Extensions" }
+      ]
+    }
+  ]
+}
