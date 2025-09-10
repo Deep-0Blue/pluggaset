@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Plugga — Mindmap (All Features)</title>
+  <style>
+    /* Cascadia preference, fallback to monospace */
+    @font-face {
+      font-family: 'Cascadia Code';
+      src: local('Cascadia Code'), local('CascadiaCode'), local('Fira Code');
+      font-style: normal;
+    }
+
+    :root{
+      --bg:#071226;
+      --panel:#0b1220;
+      --muted:#94a3b8;
+      --accent:#7dd3fc;
+      --glass: rgba(255,255,255,0.04);
+      --panel-border: rgba(255,255,255,0.06);
+      --glass-strong: rgba(255,255,255,0.06);
+    }
+
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg),#041122 80%);font-family:'Cascadia Code','Fira Code',monospace;color:#e6eef6}
+    .app{height:100vh;display:grid;grid-template-columns:420px 1fr;gap:12px;padding:14px;box-sizing:border-box}
+    .panel{background:linear-gradient(180deg,var(--panel), #06111a 120%);border:1px solid var(--panel-border);border-radius:10px;padding:12px;overflow:hidden;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+    .head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+    .title{font-size:16px;font-weight:800}
+    .sub{font-size:12px;color:var(--muted)}
+
+    /* Editor */
+    .editor{display:flex;flex-direction:column;gap:8px;height:calc(100% - 120px)}
+    #input{flex:1;background:transparent;border:1px solid rgba(255,255,255,0.04);padding:12px;border-radius:8px;color:var(--accent);outline:none;resize:none;font-family:'Cascadia Code',monospace;font-size:13px;line-height:1.45;white-space:pre-wrap}
+    .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .btn{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);padding:6px 10px;border-radius:8px;cursor:pointer;font-size:13px}
+    .btn:hover{border-color:rgba(255,255,255,0.12);color:#fff}
+    .small{font-size:12px;color:var(--muted)}
+
+    /* Emoji picker */
+    .emoji-row{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+    .dropdown{position:relative}
+    .select{background:var(--glass);border:1px solid var(--panel-border);color:var(--muted);padding:6px 10px;border-radius:8px;cursor:pointer;font-size:13px;min-width:180px;text-align:left}
+    .emoji-panel{position:absolute;left:0;top:48px;width:380px;max-height:340px;background:linear-gradient(180deg,#061422,#071726);border:1px solid rgba(255,255,255,0.05);border-radius:10px;padding:10px;overflow:auto;z-index:60;box-shadow:0 12px 40px rgba(2,6,23,0.8)}
+    .emoji-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+    .emoji-btn{background:transparent;border:0;padding:6px;border-radius:6px;cursor:pointer;font-size:18px}
+    .emoji-btn:hover{background:rgba(255,255,255,0.02)}
+    .emoji-tabs{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+    .tab{padding:6px 8px;border-radius:6px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:var(--muted);cursor:pointer;font-size:13px}
+    .tab.active{background:rgba(255,255,255,0.02);color:#fff;border-color:rgba(255,255,255,0.08)}
+
+    /* Preview */
+    .preview{position:relative;height:100%;display:flex;flex-direction:column}
+    #svg{width:100%;height:100%;display:block;border-radius:6px}
+    .toolbar{display:flex;gap:8px;align-items:center;padding-bottom:8px}
+    @media (max-width:980px){.app{grid-template-columns:1fr;grid-auto-rows:500px}}
+    /* Node hover + button */
+    .node-plus { display: none; pointer-events: auto; }
+    .node:hover .node-plus { display: block; }
+
+    /* small plus circle (SVG styled) */
+    .plus-circle { cursor: pointer; opacity:0.98; }
+    .suggest-fo { pointer-events: auto; } /* allow clicking inside foreignObject */
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="panel">
+      <div class="head">
+        <div>
+          <div class="title">Plugga — Mindmap</div>
+          <div class="sub">Cascadia Code • dropdown emojis • radial/horizontal • suggestion boxes</div>
+        </div>
+      </div>
+
+      <div class="editor">
+        <div class="emoji-row">
+          <div class="dropdown">
+            <div id="catBtn" class="select">Coding 💻 ▾</div>
+            <div id="emojiPanel" class="emoji-panel" style="display:none"></div>
+          </div>
+
+          <div class="controls" style="margin-left:auto">
+            <button id="renderBtn" class="btn">Render</button>
+            <button id="templateBtn" class="btn">Template</button>
+            <button id="clearBtn" class="btn">Clear</button>
+            <button id="layoutToggle" class="btn">Layout: Radial</button>
+            <button id="downloadSvg" class="btn">Download SVG</button>
+          </div>
+        </div>
+
+        <textarea id="input" spellcheck="false" placeholder="Root
+  Branch A
+    Child A1"></textarea>
+
+        <div style="display:flex;gap:8px;align-items:center">
+          <div id="liveStatus" class="small">Live preview: on</div>
+          <label style="margin-left:auto;display:flex;gap:6px;align-items:center">
+            <input id="toggleLive" type="checkbox" checked> <span class="small">Auto-update</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel preview">
+      <div class="toolbar">
+        <div class="small">Preview</div>
+        <div style="flex:1"></div>
+        <div class="small">Tip: hover a node to show ➕ • open many suggestion boxes • dbl-click to edit</div>
+      </div>
+      <svg id="svg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+  </div>
+
+  <!-- D3 -->
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script>
+  /**********************
+   Emoji Data (categorized)
+  **********************/
+  const EMOJI_CATS = {
+    "Coding 💻": ["💻","🖥️","⌨️","🧑‍💻","👩‍💻","🐍","🐧","🐘","⚙️","🔧","🔩","🛠️","🧰","🧩","📦","📁","📤","📥","📎","🔗","📄","📝","🗂️","📊","📈","📉","🔒","🔓","🚀","🛰️","🧭","🧪","🔬","🔭","🧠","💡","🧾","🔎"],
+    "Symbols ✨": ["⭐","✨","🔥","⚡","✅","❌","▶️","⏸️","🔁","💠","🎯","🏷️","🔔","🔸","🔹","🔺","🔻","🔰","🛡️","🏆","♻️","🔶","🔷","🔭","🔗","🔖","🧾","🔍","📍","🔰"],
+    "Faces 🙂": ["🙂","😊","😄","😁","😅","😂","🤔","😮","😎","😴","🙃","🤯","🤓","🫠","😇","😬","🤝","👏","🙏","💪"],
+    "Objects 📦": ["📚","📖","📓","📒","📌","🧾","📁","📊","📅","🗂️","📷","🎥","🎨","🖼️","🔧","🔨","🧰","🪄","🔭","🖨️"],
+    "Arrows ➡️": ["➡️","⬅️","⬆️","⬇️","↗️","↘️","↖️","↙️","↪️","↩️","⤴️","⤵️","🔁","🔀","↔️","↕️","↩️","↪️"]
+  };
+  const ALL_EMOJIS = Object.values(EMOJI_CATS).flat();
+
+  /**********************
+   Utility: insert emoji at cursor
+  **********************/
+  const input = document.getElementById('input');
+  function insertAtCursor(text){
+    const el = input;
+    const start = el.selectionStart || 0;
+    const end = el.selectionEnd || 0;
+    const before = el.value.substring(0, start);
+    const after = el.value.substring(end);
+    el.value = before + text + after;
+    const pos = start + text.length;
+    el.selectionStart = el.selectionEnd = pos;
+    el.focus();
+    if(document.getElementById('toggleLive').checked) scheduleRender(80);
+  }
+
+  /**********************
+   Emoji picker UI
+  **********************/
+  const catBtn = document.getElementById('catBtn');
+  const emojiPanel = document.getElementById('emojiPanel');
+  let currentCategory = localStorage.getItem('plugga_emoji_cat') || Object.keys(EMOJI_CATS)[0];
+
+  function buildEmojiPanel(cat){
+    emojiPanel.innerHTML = '';
+    const wrapper = document.createElement('div');
+    wrapper.style.display = 'flex';
+    wrapper.style.flexDirection = 'column';
+    wrapper.style.gap = '8px';
+
+    // category tabs
+    const tabs = document.createElement('div');
+    tabs.className = 'emoji-tabs';
+    Object.keys(EMOJI_CATS).forEach(c=>{
+      const t = document.createElement('button');
+      t.className = 'tab' + (c===cat ? ' active' : '');
+      t.innerText = c.split(' ')[0];
+      t.onclick = () => { currentCategory = c; localStorage.setItem('plugga_emoji_cat', c); buildEmojiPanel(c); };
+      tabs.appendChild(t);
+    });
+    wrapper.appendChild(tabs);
+
+    // grid
+    const grid = document.createElement('div');
+    grid.className = 'emoji-grid';
+    const list = EMOJI_CATS[cat] || ALL_EMOJIS;
+    list.forEach(e=>{
+      const b = document.createElement('button');
+      b.className = 'emoji-btn';
+      b.textContent = e;
+      b.title = e;
+      b.onclick = ()=> insertAtCursor(e + ' ');
+      grid.appendChild(b);
+    });
+    wrapper.appendChild(grid);
+    emojiPanel.appendChild(wrapper);
+    catBtn.textContent = cat + ' ▾';
+  }
+
+  catBtn.addEventListener('click', ()=>{
+    if(emojiPanel.style.display === 'none'){ buildEmojiPanel(currentCategory); emojiPanel.style.display = 'block'; }
+    else emojiPanel.style.display = 'none';
+  });
+  document.addEventListener('click', (e)=>{
+    if(!catBtn.contains(e.target) && !emojiPanel.contains(e.target)) emojiPanel.style.display = 'none';
+  });
+
+  /**********************
+   Outline parser (first line root; unindented attach to root)
+  **********************/
+  function parseOutline(text){
+    const raw = text.replace(/\r/g,'').split('\n');
+    const lines = raw.map(l=>l.replace(/\t/g,'    ')).filter(l=>l.trim().length>0);
+    if(!lines.length) return {name: '(empty)', children: []};
+    const root = {name: lines[0].trim().replace(/^[-*]\s*/,''), children: []};
+    const stack = [{node:root, depth:0}];
+    for(let i=1;i<lines.length;i++){
+      const line = lines[i];
+      const leading = line.match(/^(\s*)/)[0] || '';
+      const trimmed = line.trim().replace(/^[-*]\s*/,'');
+      let depth = Math.floor(leading.length / 2);
+      if(depth === 0) depth = 1; // attach to root by default
+      const node = {name: trimmed, children: []};
+      while(stack.length && stack[stack.length-1].depth >= depth) stack.pop();
+      const parent = stack[stack.length-1].node;
+      parent.children = parent.children || [];
+      parent.children.push(node);
+      stack.push({node, depth});
+    }
+    return root;
+  }
+
+  /**********************
+   Outline -> text (keeps current _children)
+  **********************/
+  function outlineToText(root){
+    const lines = [];
+    function walk(node, depth){
+      const indent = '  '.repeat(depth);
+      lines.push(indent + (node.name || ''));
+      const children = node.children || node._children || [];
+      for(const c of children) walk(c, depth+1);
+    }
+    walk(root, 0);
+    return lines.join('\n');
+  }
+
+  /**********************
+   D3 setup & render (radial + horizontal)
+  **********************/
+  const svg = d3.select('#svg');
+  const gRoot = svg.append('g');
+  const zoom = d3.zoom().scaleExtent([0.3,4]).on('zoom', (event) => gRoot.attr('transform', event.transform));
+  svg.call(zoom);
+
+  const branchColor = d3.scaleOrdinal(d3.schemeTableau10);
+  let width = 1200, height = 700;
+  let currentLayout = 'radial';
+  let currentRootObj = null;
+
+  function resizeView(){
+    const bbox = svg.node().getBoundingClientRect();
+    width = bbox.width || 1200;
+    height = bbox.height || 700;
+    svg.attr('viewBox', `0 0 ${width} ${height}`);
+  }
+  window.addEventListener('resize', () => { resizeView(); scheduleRender(); });
+  resizeView();
+
+  function familyKey(d){
+    if(d.depth === 0) return d.data.name;
+    let anc = d;
+    while(anc && anc.depth > 1) anc = anc.parent;
+    return anc ? anc.data.name : d.data.name;
+  }
+
+  function collapseAll(node){
+    if(node.children){
+      node._children = node.children;
+      node._children.forEach(collapseAll);
+      node.children = null;
+    }
+  }
+
+  // helper to find and modify the data object (work with currentRootObj)
+  function findNodeByPath(root, path){ // path is array of indices from root
+    let cur = root;
+    for(const idx of path){
+      if(!cur.children) return null;
+      cur = cur.children[idx];
+    }
+    return cur;
+  }
+
+  // main render
+  function render(rootObj){
+    currentRootObj = rootObj; // keep ref for add operations
+    resizeView();
+    gRoot.selectAll('*').remove();
+    const root = d3.hierarchy(rootObj);
+    root.each(d => { d.id = d.id || (++render._id || (render._id = 0)); });
+
+    if(currentLayout === 'radial'){
+      const radius = Math.min(width, height) / 2 - 60;
+      const tree = d3.tree().size([Math.PI, radius]);
+      tree(root);
+      gRoot.attr('transform', `translate(${width/2},${height/2})`);
+
+      // links
+      gRoot.append('g').selectAll('path.link')
+        .data(root.links(), d=>d.target.id)
+        .join('path')
+        .attr('class','link')
+        .attr('fill','none')
+        .attr('stroke', d => branchColor(familyKey(d.target)))
+        .attr('stroke-width', 2.2)
+        .attr('d', d3.linkRadial().angle(d=>d.x).radius(d=>d.y))
+        .attr('opacity', 0.98);
+
+      // nodes
+      const node = gRoot.append('g').selectAll('g.node')
+        .data(root.descendants(), d=>d.id)
+        .join('g')
+        .attr('class','node')
+        .attr('transform', d => {
+          const angle = (d.x - Math.PI/2) * 180 / Math.PI;
+          return `rotate(${angle}) translate(${d.y},0)`;
+        })
+        .style('cursor','pointer');
+
+      // plus button (hidden until hover)
+      node.append('g')
+        .attr('class','node-plus')
+        .attr('transform', d => `translate(${18},${-10})`) // slight offset
+        .each(function(d){
+          // small clickable circle + plus text
+          const g = d3.select(this);
+          g.append('circle').attr('r',9).attr('class','plus-circle').attr('fill','#0b1220').attr('stroke', d => branchColor(familyKey(d))).attr('stroke-width',1.2).style('display','block');
+          g.append('text').attr('x',0).attr('y',3).attr('text-anchor','middle').attr('font-size',12).text('+').style('fill',d=>branchColor(familyKey(d))).style('font-weight','700').style('pointer-events','none');
+          // attach click on group (but only works when visible & clicked)
+          g.on('click', (event, d) => { event.stopPropagation(); openSuggestForNode(this.parentNode, d); });
+        });
+
+      // toggle circle (for expand/collapse)
+      node.filter(d => (d.children && d.children.length) || (d._children && d._children.length))
+        .append('circle')
+        .attr('r',8)
+        .attr('cx', d => d.x < Math.PI/2 ? 14 : -14)
+        .attr('fill', d => d.children ? '#e6eef6' : '#0b1830')
+        .attr('stroke', d => branchColor(familyKey(d)))
+        .attr('stroke-width', 1.2)
+        .on('click', (event,d) => { event.stopPropagation(); toggleChildren(d); render(rootObj); });
+
+      node.append('circle')
+        .attr('r',4.8)
+        .attr('fill','#fff')
+        .attr('stroke', d => branchColor(familyKey(d)))
+        .attr('stroke-width',1.6)
+        .on('dblclick', (event,d) => { event.stopPropagation(); editNodeText(d, rootObj); });
+
+      node.append('text')
+        .attr('dy','0.31em')
+        .attr('x', d => d.x < Math.PI/2 ? 12 : -12)
+        .attr('text-anchor', d => d.x < Math.PI/2 ? 'start' : 'end')
+        .attr('transform', d => d.x < Math.PI/2 ? null : 'rotate(180)')
+        .text(d => d.data.name)
+        .style('font-weight', d => d.depth===0 ? '900' : '600')
+        .style('fill', d => branchColor(familyKey(d)))
+        .on('click', (event,d) => { event.stopPropagation(); if((d.children && d.children.length) || (d._children && d._children.length)){ toggleChildren(d); render(rootObj); } });
+
+    } else {
+      // horizontal layout
+      const tree = d3.tree().size([Math.max(200, height - 120), Math.max(300, width - 280)]);
+      tree(root);
+      gRoot.attr('transform', 'translate(60,60)');
+
+      // links
+      gRoot.append('g').selectAll('path.link')
+        .data(root.links(), d=>d.target.id)
+        .join('path')
+        .attr('class','link')
+        .attr('fill','none')
+        .attr('stroke', d => branchColor(familyKey(d.target)))
+        .attr('stroke-width', 2.2)
+        .attr('d', d3.linkHorizontal().x(d => d.y).y(d => d.x))
+        .attr('opacity', 0.98);
+
+      // nodes
+      const node = gRoot.append('g').selectAll('g.node')
+        .data(root.descendants(), d=>d.id)
+        .join('g')
+        .attr('class','node')
+        .attr('transform', d => `translate(${d.y},${d.x})`)
+        .style('cursor','pointer');
+
+      // plus button shown on hover
+      node.append('g')
+        .attr('class','node-plus')
+        .attr('transform', `translate(18,-10)`)
+        .each(function(d){
+          const g = d3.select(this);
+          g.append('circle').attr('r',9).attr('class','plus-circle').attr('fill','#0b1220').attr('stroke', d => branchColor(familyKey(d))).attr('stroke-width',1.2).style('display','block');
+          g.append('text').attr('x',0).attr('y',3).attr('text-anchor','middle').attr('font-size',12).text('+').style('fill',d=>branchColor(familyKey(d))).style('font-weight','700').style('pointer-events','none');
+          g.on('click', (event, d) => { event.stopPropagation(); openSuggestForNode(this.parentNode, d); });
+        });
+
+      // toggles
+      node.filter(d => (d.children && d.children.length) || (d._children && d._children.length))
+        .append('circle')
+        .attr('r',7)
+        .attr('cx', -12)
+        .attr('fill', d => d.children ? '#e6eef6' : '#0b1830')
+        .attr('stroke', d => branchColor(familyKey(d)))
+        .attr('stroke-width', 1.2)
+        .on('click', (event,d) => { event.stopPropagation(); toggleChildren(d); render(rootObj); });
+
+      node.append('circle')
+        .attr('r',4.8)
+        .attr('fill','#fff')
+        .attr('stroke', d => branchColor(familyKey(d)))
+        .attr('stroke-width',1.6)
+        .on('dblclick', (event,d) => { event.stopPropagation(); editNodeText(d, rootObj); });
+
+      node.append('text')
+        .attr('dy','0.31em')
+        .attr('x', d => d.children ? -12 : 12)
+        .attr('text-anchor', d => d.children ? 'end' : 'start')
+        .text(d => d.data.name)
+        .style('font-weight', d => d.depth===0 ? '900' : '600')
+        .style('fill', d => branchColor(familyKey(d)))
+        .on('click', (event,d) => { event.stopPropagation(); if((d.children && d.children.length) || (d._children && d._children.length)){ toggleChildren(d); render(rootObj); } });
+    }
+
+    // After rendering, update textarea with current structure (but avoid overwriting while user actively types)
+    try {
+      const newText = outlineToText(root.data);
+      if(document.activeElement !== input){
+        if(input.value.trim() !== newText.trim()){
+          input.value = newText;
+        }
+      }
+    } catch(e){}
+  } // render
+
+  function toggleChildren(d){
+    if(d.children){
+      d._children = d.children;
+      d.children = null;
+    } else {
+      d.children = d._children;
+      d._children = null;
+    }
+  }
+
+  // prompt edit node text and sync
+  function editNodeText(d, rootObj){
+    const newText = prompt('Edit node text', d.data.name);
+    if(newText !== null){
+      d.data.name = newText;
+      // sync with rootObj object
+      const updated = outlineToText(d3.hierarchy(rootObj).data);
+      input.value = updated;
+      render(rootObj);
+    }
+  }
+
+  /**********************
+   Suggestion box logic (SVG foreignObject)
+   - multiple suggestion boxes allowed
+  **********************/
+  // open suggestion box for given nodeGroup (DOM element) and datum d
+  function openSuggestForNode(nodeGroupElement, d){
+    // nodeGroupElement is the <g.node> element; d is datum
+    const nodeG = d3.select(nodeGroupElement);
+    // compute an id so we can remove specific suggestion boxes
+    const boxId = 'suggest-' + (Math.random().toString(36).slice(2,9));
+    // create foreignObject appended inside nodeGroup so it scales/moves with zoom
+    // We'll position it slightly below the node (y offset)
+    const fo = nodeG.append('foreignObject')
+      .attr('class','suggest-fo')
+      .attr('width', 220)
+      .attr('height', 90)
+      .attr('x', 12)  // to the right of node (works for radial & horizontal transforms because inside node group)
+      .attr('y', -8)
+      .attr('data-fo-id', boxId);
+
+    // container HTML (glass style)
+    const foHtml = `
+      <div xmlns="http://www.w3.org/1999/xhtml" style="
+        font-family: 'Cascadia Code', monospace;
+        color: #e6eef6;
+        background: rgba(10,14,20,0.6);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        border-radius:10px;
+        border:1px solid rgba(255,255,255,0.06);
+        padding:8px;
+        box-shadow: 0 8px 20px rgba(2,6,23,0.6);
+        display:flex;
+        gap:8px;
+        align-items:center;
+        justify-content:space-between;
+      ">
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <button class="suggest-btn" data-action="addBranch" style="padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:#fff;cursor:pointer">➕ Add branch</button>
+          <button class="suggest-btn" data-action="addChild" style="padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:#fff;cursor:pointer">➕ Add sub-branch</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+          <button class="suggest-btn" data-action="cancel" style="padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:#ff7b7b;cursor:pointer">✖ Cancel</button>
+        </div>
+      </div>
+    `;
+    fo.html(foHtml);
+
+    // wire up button actions (must query inside foreignObject)
+    const foNode = fo.node();
+    // use setTimeout to ensure content is parsed in some browsers
+    setTimeout(()=>{
+      const addBranchBtn = foNode.querySelector('button[data-action="addBranch"]');
+      const addChildBtn = foNode.querySelector('button[data-action="addChild"]');
+      const cancelBtn = foNode.querySelector('button[data-action="cancel"]');
+
+      addBranchBtn.onclick = (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        const defaultName = 'New branch';
+        const name = prompt('Name for new branch (sibling):', defaultName);
+        if(name !== null && name.trim().length){
+          addSiblingNode(d, name.trim());
+          // close this suggestion box
+          removeFObyId(boxId);
+        }
+      };
+      addChildBtn.onclick = (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        const defaultName = 'New sub-branch';
+        const name = prompt('Name for new sub-branch (child):', defaultName);
+        if(name !== null && name.trim().length){
+          addChildNode(d, name.trim());
+          removeFObyId(boxId);
+        }
+      };
+      cancelBtn.onclick = (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        removeFObyId(boxId);
+      };
+    }, 0);
+  }
+
+  function removeFObyId(id){
+    // remove any foreignObject with data-fo-id == id
+    gRoot.selectAll('foreignObject').filter(function(){ return this.getAttribute('data-fo-id') === id; }).remove();
+  }
+
+  // add sibling to datum d
+  function addSiblingNode(d, name){
+    // find parent in the underlying data object (currentRootObj)
+    // d is d3.hierarchy node with .ancestors()
+    if(d.depth === 0){
+      // root has no siblings -> add to root.children
+      currentRootObj.children = currentRootObj.children || [];
+      currentRootObj.children.push({name, children: []});
+    } else {
+      // find parent path by walking ancestors from root excluding the node itself
+      const anc = d.ancestors().reverse(); // [root, ..., parent, node]
+      // build path indices by comparing data references
+      let cur = currentRootObj;
+      for(let i=1;i<anc.length-1;i++){ // skip root (0) and stop before node (last)
+        const nameX = anc[i].data.name;
+        // find child with same name at this level — fallback: use index matching by sibling position
+        const idx = cur.children.findIndex(c=>c.name === nameX);
+        cur = cur.children[idx];
+      }
+      // now cur is the parent object of the node; we want to insert sibling into cur.children
+      cur.children = cur.children || [];
+      // Insert after the node's index (try to find index by matching name)
+      const nodeName = d.data.name;
+      let idx = cur.children.findIndex(c=>c.name === nodeName);
+      if(idx === -1) idx = cur.children.length;
+      cur.children.splice(idx+1, 0, {name, children: []});
+    }
+    // sync editor & re-render
+    input.value = outlineToText(currentRootObj);
+    render(currentRootObj);
+  }
+
+  // add child to datum d
+  function addChildNode(d, name){
+    // d corresponds to a node in currentRootObj.
+    // Walk the path from root to d to find the matching object.
+    const anc = d.ancestors().reverse(); // [root, ..., parent, node]
+    let cur = currentRootObj;
+    for(let i=1;i<anc.length;i++){ // skip root (0) and descend each anc
+      const nameX = anc[i].data.name;
+      const idx = cur.children ? cur.children.findIndex(c=>c.name === nameX) : -1;
+      if(idx === -1){
+        // fallback heuristic: match by order
+        if(!cur.children) cur.children = [];
+        cur = cur.children[cur.children.length-1];
+      } else cur = cur.children[idx];
+    }
+    // now cur is the exact object for d
+    cur.children = cur.children || [];
+    cur.children.push({name, children: []});
+    input.value = outlineToText(currentRootObj);
+    render(currentRootObj);
+  }
+
+  /**********************
+   Controls + Live preview
+  **********************/
+  const TEMPLATE = `Mindmap 💡
+  Highlights ✨
+    Efficiency ⚡
+    Interactivity 🎛
+    Customizable 🎨
+  Features 🧩
+    Question Support ❓
+    Format Parsing 📄
+    Export Options 📤
+  Code 👨‍💻
+    Install
+    Usage
+  License 📜`;
+
+  // Wire up editor buttons
+  document.getElementById('templateBtn').addEventListener('click', ()=>{
+    input.value = TEMPLATE;
+    if(document.getElementById('toggleLive').checked) scheduleRender(50); else document.getElementById('renderBtn').click();
+  });
+  document.getElementById('clearBtn').addEventListener('click', ()=>{ input.value = ''; if(document.getElementById('toggleLive').checked) scheduleRender(50); });
+
+  document.getElementById('renderBtn').addEventListener('click', ()=> {
+    try { const parsed = parseOutline(input.value); render(parsed); }
+    catch(e){ console.error(e); alert('Render failed: '+e.message); }
+  });
+
+  // layout toggle
+  document.getElementById('layoutToggle').addEventListener('click', ()=>{
+    currentLayout = currentLayout === 'radial' ? 'horizontal' : 'radial';
+    document.getElementById('layoutToggle').innerText = 'Layout: ' + (currentLayout === 'radial' ? 'Radial' : 'Horizontal');
+    render(parseOutline(input.value));
+  });
+
+  // download svg
+  document.getElementById('downloadSvg').addEventListener('click', ()=>{
+    const node = document.getElementById('svg');
+    const serializer = new XMLSerializer();
+    const clone = node.cloneNode(true);
+    clone.setAttribute('xmlns','http://www.w3.org/2000/svg');
+    clone.setAttribute('width', width);
+    clone.setAttribute('height', height);
+    const svgStr = serializer.serializeToString(clone);
+    const blob = new Blob([svgStr], {type: 'image/svg+xml;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'plugga_mindmap.svg';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+
+  // live preview toggle UI
+  document.getElementById('toggleLive').addEventListener('change', (e)=>{
+    document.getElementById('liveStatus').textContent = e.target.checked ? 'Live preview: on' : 'Live preview: off';
+  });
+
+  // debounced live render
+  let debounceTimer = null;
+  function scheduleRender(ms = 200){
+    if(!document.getElementById('toggleLive').checked) return;
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(()=> {
+      try { const parsed = parseOutline(input.value); render(parsed); }
+      catch(e){ console.error(e); }
+    }, ms);
+  }
+  input.addEventListener('input', ()=> scheduleRender(220));
+
+  // initial load & render
+  input.value = TEMPLATE;
+  scheduleRender(60);
+  document.getElementById('renderBtn').click();
+
+  // close emoji if clicking elsewhere
+  svg.on('click', ()=> { if(emojiPanel) emojiPanel.style.display = 'none'; });
+
+  </script>
+</body>
+</html>

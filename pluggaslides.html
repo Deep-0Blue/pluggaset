@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>🚀 PluggaSlides — Neon Cascadia Presenter</title>
+<style>
+  /* Cascadia style fallback + neon theme */
+  @font-face{ font-family:"Cascadia Code"; src: local("Cascadia Code"), local("CascadiaCode"), local("Fira Code"); }
+  :root{
+    --bg:#061226; --panel:#071827; --muted:#9fb4c7; --neon:#38bdf8; --accent:#7dd3fc;
+    --glass: rgba(255,255,255,0.03); --glow: 0 12px 30px rgba(56,189,248,0.08);
+  }
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg),#041122);font-family:"Cascadia Code",monospace;color:#eaf6ff}
+  .app{max-width:1200px;margin:12px auto;padding:12px;display:flex;gap:12px;min-height:84vh}
+  .sidebar{width:300px;background:linear-gradient(180deg,var(--panel),#081422);border-radius:10px;padding:12px;border:1px solid rgba(255,255,255,0.04);box-shadow:var(--glow);display:flex;flex-direction:column;gap:10px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand .logo{font-size:22px}
+  .brand .title{font-weight:800;color:var(--neon);font-size:16px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);padding:8px 10px;border-radius:8px;cursor:pointer}
+  .btn:hover{color:#fff;border-color:rgba(255,255,255,0.12)}
+  .small{font-size:12px;color:var(--muted)}
+  .slide-list{overflow:auto;flex:1;border-radius:8px;padding:8px;background:rgba(255,255,255,0.01);border:1px dashed rgba(255,255,255,0.02)}
+  .slide-item{display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;margin-bottom:6px;cursor:pointer;background:transparent;border:1px solid transparent}
+  .slide-item.active{background:linear-gradient(90deg,var(--accent),#2be0ff);color:#052;border-color:transparent;box-shadow:var(--glow)}
+  .slide-thumb{width:36px;height:28px;background:rgba(255,255,255,0.02);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:12px}
+  .slide-title{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .editor-area{flex:1;display:flex;flex-direction:column;gap:10px}
+  .toolbar{display:flex;gap:8px;align-items:center}
+  .toolbar .tool{background:transparent;border:0;color:var(--muted);padding:8px;border-radius:8px;cursor:pointer}
+  .toolbar .tool.active{background:rgba(125,211,252,0.08);color:#fff}
+  .slide-canvas{flex:1;background:linear-gradient(180deg,#071827,#051018);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden}
+  .slide-editor{flex:1;border-radius:6px;padding:18px;background:transparent;outline:none;color:inherit;overflow:auto}
+  .slide-editor[contenteditable="true"]{caret-color:var(--neon)}
+  .meta{display:flex;gap:8px;align-items:center}
+  .import-area{display:flex;gap:6px;align-items:center}
+  .import-txt{width:100%;height:72px;background:rgba(255,255,255,0.02);border-radius:6px;padding:8px;color:var(--muted);resize:vertical;border:1px solid rgba(255,255,255,0.03)}
+  .present-ui{position:fixed;left:0;top:0;width:100%;height:100%;background:rgba(4,8,16,0.95);display:flex;align-items:center;justify-content:center;z-index:9999;visibility:hidden;opacity:0;transition:opacity .25s}
+  .present-ui.show{visibility:visible;opacity:1}
+  .present-slide{width:90%;height:78%;background:linear-gradient(180deg,#021027,#011018);border-radius:12px;padding:34px;box-shadow:0 24px 80px rgba(0,0,0,0.7);display:flex;flex-direction:column;justify-content:center;align-items:center;color:#eaf6ff;position:relative;overflow:hidden}
+  .present-title{font-size:48px;font-weight:800;margin-bottom:12px;text-shadow:0 2px 18px rgba(56,189,248,0.08)}
+  .present-body{font-size:22px;line-height:1.3;max-width:80%;text-align:center}
+  .present-bottom{position:absolute;left:0;right:0;bottom:18px;display:flex;justify-content:center;gap:12px;align-items:center}
+  .page-ind{font-weight:700;color:var(--muted)}
+  .transition.fade{transition:opacity .45s ease}
+  .transition.slide{transition:transform .45s ease, opacity .45s ease}
+  .hidden{display:none}
+  /* small */
+  @media(max-width:980px){ .app{flex-direction:column} .sidebar{width:100%;order:2} .editor-area{order:1} .present-title{font-size:32px} .present-body{font-size:18px} }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="sidebar">
+      <div class="brand"><div class="logo">🚀</div><div><div class="title">PluggaSlides</div><div class="small">Neon Cascadia • Exportable</div></div></div>
+
+      <div class="controls">
+        <button id="newSlideBtn" class="btn">+ Slide</button>
+        <button id="dupSlideBtn" class="btn">Duplicate</button>
+        <button id="delSlideBtn" class="btn">Delete</button>
+        <button id="presentBtn" class="btn">Present ▶</button>
+      </div>
+
+      <div style="display:flex;gap:6px;align-items:center">
+        <input id="slideTitleFilter" placeholder="Filter slides..." class="small" style="flex:1;padding:8px;border-radius:6px;background:transparent;border:1px solid rgba(255,255,255,0.03);color:var(--muted)"/>
+      </div>
+
+      <div style="margin-top:8px" class="small">Slides</div>
+      <div id="slideList" class="slide-list" aria-label="Slides list"></div>
+
+      <div style="margin-top:8px" class="small">Import from notes</div>
+      <textarea id="importArea" class="import-txt" placeholder="Paste outline or markdown. Lines starting with # or ## become slides"></textarea>
+      <div style="display:flex;gap:6px">
+        <button id="importBtn" class="btn">Import</button>
+        <button id="clearImported" class="btn">Clear</button>
+      </div>
+
+      <div style="display:flex;gap:6px;margin-top:8px">
+        <button id="exportHtmlBtn" class="btn">Export .html</button>
+        <button id="saveJsonBtn" class="btn">Download .plugga</button>
+        <input id="loadJsonInput" type="file" accept="application/json" style="display:none"/>
+        <button id="loadJsonBtn" class="btn">Load .plugga</button>
+      </div>
+
+    </div>
+
+    <div class="editor-area">
+      <div class="toolbar">
+        <button class="tool" id="boldBtn"><strong>B</strong></button>
+        <button class="tool" id="italicBtn"><em>I</em></button>
+        <button class="tool" id="centerBtn">↔</button>
+        <button class="tool" id="highlightBtn">🖍️</button>
+        <button class="tool" id="emojiBtn">😊</button>
+        <input id="imgInput" type="file" accept="image/*" style="display:none"/>
+        <button class="tool" id="imgBtn">🖼️</button>
+        <div style="flex:1"></div>
+        <label class="small">Transition</label>
+        <select id="transitionSelect" class="small" style="padding:6px;border-radius:6px;background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)">
+          <option value="fade">Fade</option>
+          <option value="slide">Slide</option>
+        </select>
+      </div>
+
+      <div class="slide-canvas">
+        <div id="slideEditor" class="slide-editor" contenteditable="true" spellcheck="false"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+          <div class="meta">
+            <div class="small">Font:</div>
+            <select id="fontChoice" class="small" style="padding:6px;border-radius:6px;background:transparent;border:1px solid rgba(255,255,255,0.03);color:var(--muted);margin-left:6px">
+              <option value="cascadia">Cascadia Code</option>
+              <option value="times">Times New Roman</option>
+            </select>
+          </div>
+          <div class="small">Slides: <span id="indexIndicator">0 / 0</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Presentation UI -->
+  <div id="presentUI" class="present-ui">
+    <div id="presentSlide" class="present-slide transition fade">
+      <div id="presentTitle" class="present-title"></div>
+      <div id="presentBody" class="present-body"></div>
+      <div class="present-bottom">
+        <button id="prevSlideBtn" class="btn">◀</button>
+        <div class="page-ind" id="presentIndicator">0 / 0</div>
+        <button id="nextSlideBtn" class="btn">▶</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* PluggaSlides — single-file standalone presentation creator
+   - Slides stored in memory: [{title, content, bg}]
+   - Import: parse lines starting with # or ## into slides
+   - Edit content in editor, slide list on left
+   - Present fullscreen with transitions
+   - Export self-contained HTML
+*/
+
+// State
+let slides = []; // each: {id, title, html}
+let activeIndex = 0;
+
+// DOM
+const slideListEl = document.getElementById('slideList');
+const slideEditor = document.getElementById('slideEditor');
+const indexIndicator = document.getElementById('indexIndicator');
+
+const newSlideBtn = document.getElementById('newSlideBtn');
+const dupSlideBtn = document.getElementById('dupSlideBtn');
+const delSlideBtn = document.getElementById('delSlideBtn');
+const presentBtn = document.getElementById('presentBtn');
+
+const importArea = document.getElementById('importArea');
+const importBtn = document.getElementById('importBtn');
+const clearImported = document.getElementById('clearImported');
+
+const exportHtmlBtn = document.getElementById('exportHtmlBtn');
+const saveJsonBtn = document.getElementById('saveJsonBtn');
+const loadJsonBtn = document.getElementById('loadJsonBtn');
+const loadJsonInput = document.getElementById('loadJsonInput');
+
+const boldBtn = document.getElementById('boldBtn');
+const italicBtn = document.getElementById('italicBtn');
+const centerBtn = document.getElementById('centerBtn');
+const highlightBtn = document.getElementById('highlightBtn');
+const emojiBtn = document.getElementById('emojiBtn');
+const imgBtn = document.getElementById('imgBtn');
+const imgInput = document.getElementById('imgInput');
+const fontChoice = document.getElementById('fontChoice');
+
+const presentUI = document.getElementById('presentUI');
+const presentSlide = document.getElementById('presentSlide');
+const presentTitle = document.getElementById('presentTitle');
+const presentBody = document.getElementById('presentBody');
+const presentIndicator = document.getElementById('presentIndicator');
+const prevSlideBtn = document.getElementById('prevSlideBtn');
+const nextSlideBtn = document.getElementById('nextSlideBtn');
+
+const transitionSelect = document.getElementById('transitionSelect');
+
+// Helpers
+const uid = (p='id') => p + '_' + Math.random().toString(36).slice(2,9);
+const saveCursorSelection = () => {
+  // store selection to restore later (optional)
+}
+function escapeHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+
+// Initialize with one slide
+function ensureInitial(){
+  if(slides.length === 0){
+    slides.push({ id: uid('s'), title: 'Slide 1', html: '<h1>Slide 1</h1><p>Start typing here…</p>' });
+  }
+}
+function renderSlidesList(filterText = ''){
+  slideListEl.innerHTML = '';
+  slides.forEach((s,i) => {
+    if(filterText && !s.title.toLowerCase().includes(filterText.toLowerCase()) && !stripHtml(s.html).toLowerCase().includes(filterText.toLowerCase())) return;
+    const it = document.createElement('div'); it.className = 'slide-item' + (i===activeIndex ? ' active' : '');
+    it.dataset.index = i;
+    const thumb = document.createElement('div'); thumb.className = 'slide-thumb'; thumb.textContent = (i+1);
+    const t = document.createElement('div'); t.className = 'slide-title'; t.textContent = s.title || ('Slide ' + (i+1));
+    const handle = document.createElement('div'); handle.className='small'; handle.textContent='⠿';
+    it.appendChild(thumb); it.appendChild(t); it.appendChild(handle);
+    it.onclick = ()=> { activateSlide(i); };
+    // simple drag reorder
+    it.draggable = true;
+    it.addEventListener('dragstart', (ev)=> { ev.dataTransfer.setData('text/plain', i); });
+    it.addEventListener('dragover', (ev)=> { ev.preventDefault(); it.style.border = '1px solid rgba(255,255,255,0.08)'; });
+    it.addEventListener('dragleave', ()=> { it.style.border = 'none'; });
+    it.addEventListener('drop', (ev)=> {
+      ev.preventDefault(); it.style.border = 'none';
+      const from = Number(ev.dataTransfer.getData('text/plain')); const to = Number(it.dataset.index);
+      reorderSlides(from, to);
+    });
+    slideListEl.appendChild(it);
+  });
+  updateIndexIndicator();
+}
+
+function reorderSlides(from, to){
+  if(from === to) return;
+  const item = slides.splice(from,1)[0];
+  slides.splice(to,0,item);
+  if(activeIndex === from) activeIndex = to;
+  else if(from < activeIndex && to >= activeIndex) activeIndex--;
+  else if(from > activeIndex && to <= activeIndex) activeIndex++;
+  renderSlidesList(document.getElementById('slideTitleFilter').value);
+  activateSlide(activeIndex);
+}
+
+function activateSlide(i){
+  if(i < 0 || i >= slides.length) return;
+  saveCurrentSlide();
+  activeIndex = i;
+  renderSlidesList(document.getElementById('slideTitleFilter').value);
+  loadActiveIntoEditor();
+}
+
+function loadActiveIntoEditor(){
+  const s = slides[activeIndex];
+  slideEditor.innerHTML = s.html || '';
+  // set font
+  slideEditor.style.fontFamily = (s.font === 'times' ? "'Times New Roman',serif" : "'Cascadia Code',monospace");
+  updateIndexIndicator();
+  setTimeout(()=> { placeCaretAtEnd(slideEditor); }, 40);
+}
+
+function updateIndexIndicator(){ indexIndicator.textContent = (activeIndex+1) + ' / ' + slides.length; presentIndicator.textContent = (activeIndex+1) + ' / ' + slides.length; }
+
+function saveCurrentSlide(){
+  if(!slides[activeIndex]) return;
+  slides[activeIndex].html = slideEditor.innerHTML;
+  // try to pick a title from <h1> or first text
+  const t = slideEditor.querySelector('h1, h2, h3');
+  slides[activeIndex].title = t ? t.innerText.trim() : (stripHtml(slideEditor.innerText || '').slice(0,40) || ('Slide ' + (activeIndex+1)));
+}
+
+function stripHtml(html){ const d = document.createElement('div'); d.innerHTML = html; return d.innerText || d.textContent || ''; }
+
+function placeCaretAtEnd(el){
+  el.focus();
+  if(typeof window.getSelection !== "undefined" && typeof document.createRange !== "undefined"){
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    range.collapse(false);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+}
+
+// slide controls
+newSlideBtn.onclick = ()=> {
+  saveCurrentSlide();
+  const i = activeIndex + 1;
+  const slide = { id: uid('s'), title: 'New Slide', html: '<h2>New Slide</h2><p></p>' };
+  slides.splice(i, 0, slide);
+  activateSlide(i);
+  renderSlidesList();
+};
+dupSlideBtn.onclick = ()=> {
+  saveCurrentSlide();
+  const copy = JSON.parse(JSON.stringify(slides[activeIndex]));
+  copy.id = uid('s'); copy.title = (copy.title || 'Copy') + ' (copy)';
+  slides.splice(activeIndex+1,0,copy);
+  activateSlide(activeIndex+1);
+  renderSlidesList();
+};
+delSlideBtn.onclick = ()=> {
+  if(!confirm('Delete this slide?')) return;
+  slides.splice(activeIndex,1);
+  if(activeIndex >= slides.length) activeIndex = Math.max(0, slides.length-1);
+  renderSlidesList();
+  loadActiveIntoEditor();
+};
+
+// editor formatting
+boldBtn.onclick = ()=> { document.execCommand('bold'); slideEditor.focus(); };
+italicBtn.onclick = ()=> { document.execCommand('italic'); slideEditor.focus(); };
+centerBtn.onclick = ()=> { document.execCommand('justifyCenter'); slideEditor.focus(); };
+highlightBtn.onclick = ()=> {
+  // simple yellow background span
+  const sel = window.getSelection(); if(!sel.rangeCount) return;
+  const range = sel.getRangeAt(0); if(range.collapsed) return;
+  const span = document.createElement('span'); span.style.background = 'rgba(255,238,136,0.45)'; span.appendChild(range.extractContents()); range.insertNode(span);
+  slideEditor.focus();
+};
+emojiBtn.onclick = ()=> {
+  // small emoji menu prompt (simple)
+  const emoji = prompt('Insert emoji (e.g. 🚀 ✨ ⭐):');
+  if(emoji) insertTextAtCaret(emoji);
+};
+imgBtn.onclick = ()=> imgInput.click();
+imgInput.onchange = (e)=> {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=> { const img = document.createElement('img'); img.src = r.result; img.style.maxWidth='80%'; img.style.borderRadius='8px'; insertNodeAtCaret(slideEditor, img); };
+  r.readAsDataURL(f); e.target.value='';
+};
+
+// insert helpers
+function insertTextAtCaret(text){
+  const sel = window.getSelection(); if(!sel.rangeCount){ slideEditor.appendChild(document.createTextNode(text)); return; }
+  const range = sel.getRangeAt(0);
+  range.deleteContents();
+  const tn = document.createTextNode(text);
+  range.insertNode(tn);
+  range.setStartAfter(tn);
+  range.collapse(true);
+  sel.removeAllRanges(); sel.addRange(range);
+}
+function insertNodeAtCaret(container, node){
+  container.focus();
+  const sel = window.getSelection(); if(!sel.rangeCount){ container.appendChild(node); return; }
+  const range = sel.getRangeAt(0); range.deleteContents(); range.insertNode(node); range.setStartAfter(node); range.collapse(true); sel.removeAllRanges(); sel.addRange(range);
+}
+
+// import outline parser
+importBtn.onclick = ()=> {
+  const txt = importArea.value.trim();
+  if(!txt) return alert('Paste some outline or markdown first.');
+  // parse lines: lines starting with # or ## produce slides; plain paragraphs become content of last slide
+  const lines = txt.split(/\r?\n/);
+  const parsed = [];
+  let current = null;
+  lines.forEach(ln => {
+    const m = ln.match(/^\s*(#{1,6})\s*(.*)$/);
+    if(m){
+      // new slide from heading
+      if(current) parsed.push(current);
+      current = { title: m[2] || 'Slide', html: `<h1>${escapeHtml(m[2]||'Slide')}</h1>` };
+    } else {
+      if(!current) current = { title: 'Slide', html: '' };
+      if(ln.trim()==='') current.html += '<br/>';
+      else current.html += `<p>${escapeHtml(ln)}</p>`;
+    }
+  });
+  if(current) parsed.push(current);
+  if(parsed.length===0) return alert('No headings or content found.');
+  // append parsed slides
+  saveCurrentSlide();
+  parsed.forEach(p => { slides.push({ id: uid('s'), title: p.title, html: p.html }); });
+  activeIndex = slides.length - parsed.length;
+  renderSlidesList();
+  activateSlide(activeIndex);
+};
+
+// clear import textarea
+clearImported.onclick = ()=> { importArea.value = ''; };
+
+// export to self-contained HTML
+exportHtmlBtn.onclick = ()=> {
+  saveCurrentSlide();
+  const title = prompt('Presentation title', 'PluggaSlides Presentation') || 'Presentation';
+  // build a self-contained HTML with slides array embedded
+  const payload = {
+    title,
+    slides: slides.map(s => ({ title: s.title, html: s.html }))
+  };
+  const exported = buildExportHtml(payload, transitionSelect.value);
+  const blob = new Blob([exported], { type: 'text/html' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (title.replace(/\s+/g,'_')||'presentation') + '.html'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
+};
+
+// Save / load JSON (.plugga)
+saveJsonBtn.onclick = ()=> {
+  saveCurrentSlide();
+  const blob = new Blob([ JSON.stringify({ slides }) ], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'presentation.plugga.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
+};
+loadJsonBtn.onclick = ()=> loadJsonInput.click();
+loadJsonInput.onchange = (e)=> {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=> {
+    try{
+      const data = JSON.parse(r.result);
+      if(Array.isArray(data.slides)) { slides = data.slides.map(s => ({ id: uid('s'), title: s.title || '', html: s.html || '' })); activeIndex = 0; renderSlidesList(); activateSlide(0); } else alert('Invalid file');
+    }catch(err){ alert('Invalid JSON'); }
+  };
+  r.readAsText(f); e.target.value='';
+};
+
+// Present mode
+presentBtn.onclick = ()=> {
+  saveCurrentSlide();
+  showPresentation(activeIndex);
+};
+
+function showPresentation(startIndex){
+  presentUI.classList.add('show');
+  presentUI.style.display = 'flex';
+  presentIndex = startIndex || 0;
+  applyTransition(transitionSelect.value);
+  renderPresent();
+  // enable keyboard navigation
+  document.addEventListener('keydown', presentKeyHandler);
+  presentUI.onclick = (e)=> { if(e.target === presentUI) hidePresentation(); };
+}
+function hidePresentation(){
+  presentUI.classList.remove('show');
+  setTimeout(()=> presentUI.style.display = 'none', 260);
+  document.removeEventListener('keydown', presentKeyHandler);
+}
+let presentIndex = 0;
+function renderPresent(){
+  const s = slides[presentIndex];
+  presentTitle.innerHTML = ''; presentBody.innerHTML = '';
+  if(!s) return;
+  // extract first heading as title
+  const tmp = document.createElement('div'); tmp.innerHTML = s.html || '';
+  const h = tmp.querySelector('h1, h2');
+  if(h){ presentTitle.innerHTML = h.outerHTML; // move rest to body
+    h.remove();
+  } else {
+    presentTitle.innerHTML = `<div style="opacity:0.8">${escapeHtml(s.title||('Slide ' + (presentIndex+1)))}</div>`;
+  }
+  presentBody.innerHTML = tmp.innerHTML;
+  presentIndicator.textContent = (presentIndex+1) + ' / ' + slides.length;
+  // animation classes
+  const trans = transitionSelect.value;
+  presentSlide.className = 'present-slide transition ' + trans;
+  // small pinch: scale up title for H1
+}
+function presentKeyHandler(e){
+  if(e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); nextPresent(); }
+  if(e.key === 'ArrowLeft') { e.preventDefault(); prevPresent(); }
+  if(e.key === 'Escape') { hidePresentation(); }
+}
+prevSlideBtn.onclick = prevPresent;
+nextSlideBtn.onclick = nextPresent;
+
+function nextPresent(){ if(presentIndex < slides.length -1) { presentIndex++; renderPresent(); } else { hidePresentation(); } }
+function prevPresent(){ if(presentIndex > 0) { presentIndex--; renderPresent(); } }
+
+// utility: set transition type (class)
+function applyTransition(name){
+  if(name === 'fade'){ presentSlide.classList.remove('slide'); presentSlide.classList.add('fade'); }
+  else { presentSlide.classList.remove('fade'); presentSlide.classList.add('slide'); }
+}
+
+// basic live saving while editing
+slideEditor.addEventListener('input', ()=> { saveCurrentSlide(); renderSlidesList(document.getElementById('slideTitleFilter').value); });
+
+// filter slides by title/body
+document.getElementById('slideTitleFilter').addEventListener('input', (e)=> renderSlidesList(e.target.value));
+
+// update index on load
+document.addEventListener('selectionchange', ()=> { /* can be used to toggle toolbar states */ });
+
+// helpers: build export HTML
+function buildExportHtml(payload, transition){
+  const slidesJson = JSON.stringify(payload.slides).replace(/<\/script/g, '<\\/script'); // safe
+  return `<!doctype html>
+  <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>${escapeHtml(payload.title||'Presentation')}</title>
+  <style>
+    body{margin:0;height:100%;display:flex;align-items:center;justify-content:center;background:#021024;color:#eaf6ff;font-family:"Cascadia Code",monospace}
+    .slide{width:90%;height:80%;background:linear-gradient(180deg,#021027,#011018);border-radius:12px;padding:40px;box-shadow:0 24px 80px rgba(0,0,0,0.6);display:flex;flex-direction:column;justify-content:center;align-items:center}
+    .title{font-size:48px;font-weight:800;margin-bottom:12px;text-shadow:0 2px 18px rgba(56,189,248,0.08)}
+    .body{font-size:22px;text-align:center;max-width:90%}
+    .nav{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);color:#9fb4c7;font-weight:700}
+    .fade{transition:opacity .45s}
+    .slide-trans{transition:transform .45s, opacity .45s}
+  </style>
+  </head><body>
+  <div id="root"></div>
+  <div class="nav"><span id="idx">1 / ${payload.slides.length}</span></div>
+  <script>
+    const slides = ${slidesJson};
+    let idx = 0; const root = document.getElementById('root');
+    function render(){ root.innerHTML = '<div class="slide fade"><div class="title">'+ (slides[idx].title || '') + '</div><div class="body">'+ (slides[idx].html||'') + '</div></div>'; document.getElementById('idx').textContent = (idx+1) + ' / ' + slides.length; }
+    document.addEventListener('keydown', (e)=>{ if(e.key==='ArrowRight' || e.key===' ' || e.key==='Enter'){ idx = Math.min(slides.length-1, idx+1); render(); } if(e.key==='ArrowLeft'){ idx = Math.max(0, idx-1); render(); } if(e.key==='Escape'){ window.close(); } });
+    render();
+  </script>
+  </body></html>`;
+}
+
+// utils
+function placeCaretAtEndContentEditable(el){
+  el.focus();
+  if(window.getSelection && document.createRange){
+    const range = document.createRange(); range.selectNodeContents(el); range.collapse(false);
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+  }
+}
+
+// init
+ensureInitial();
+renderSlidesList();
+activateSlide(0);
+
+// small UI features
+document.getElementById('slideTitleFilter').addEventListener('input', (e)=> renderSlidesList(e.target.value));
+window.addEventListener('beforeunload', ()=> saveCurrentSlide());
+
+// click outside present to exit handled earlier
+
+</script>
+</body>
+</html>
+
+

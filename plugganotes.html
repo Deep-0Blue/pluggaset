@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>🚀✨ PluggaNotes — Draw Mode (Neon Cascadia)</title>
+<style>
+  @font-face{ font-family:"Cascadia Code"; src: local("Cascadia Code"), local("CascadiaCode"), local("Fira Code"); }
+  :root{
+    --bg:#061226; --panel:#071827; --muted:#9fb4c7; --accent:#7dd3fc; --neon:#38bdf8;
+    --glass: rgba(255,255,255,0.03);
+    --glow: 0 8px 24px rgba(56,189,248,0.10);
+  }
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg),#041122);font-family:"Cascadia Code",monospace;color:#e6eef6}
+  .app{max-width:1200px;margin:12px auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+  .titlebar{padding:10px 14px;border-radius:10px;color:var(--neon);display:flex;justify-content:space-between;align-items:center}
+  .brand{display:flex;gap:10px;align-items:center}
+  .brand .name{color:var(--neon);font-weight:800;font-size:18px}
+  .subtitle{color:var(--muted);font-size:13px}
+  .toprow{display:flex;align-items:center;gap:10px}
+  .tabs-wrapper{display:flex;align-items:center;gap:8px}
+  .tabs{display:flex;gap:8px;align-items:center;overflow:auto;flex:1;padding:6px}
+  .tab{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap}
+  .tab.active{background:linear-gradient(90deg,var(--accent),#2be0ff);color:#042;box-shadow:var(--glow);border:none}
+  .tab .caret{font-size:12px;color:rgba(0,0,0,0.45)}
+  .top-actions{display:flex;gap:8px;align-items:center}
+  .btn{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);padding:8px 10px;border-radius:8px;cursor:pointer}
+  .btn:hover{border-color:rgba(255,255,255,0.12);color:#fff}
+  .layout{display:flex;gap:12px;min-height:64vh}
+  .sidebar{width:340px;display:flex;flex-direction:column;gap:12px}
+  .panel{background:linear-gradient(180deg,var(--panel),#081422);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);box-shadow:0 10px 30px rgba(0,0,0,0.6)}
+  .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .format-btn{background:transparent;border:0;color:var(--muted);padding:8px;border-radius:8px;cursor:pointer;font-weight:700}
+  .format-btn:hover{color:#fff;background:rgba(255,255,255,0.02)}
+  .format-btn.active{box-shadow:0 6px 18px rgba(125,211,252,0.12);color:#fff;background:linear-gradient(90deg,rgba(125,211,252,0.12),rgba(43,224,255,0.06))}
+  .input{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:8px;border-radius:8px;color:var(--muted)}
+  .small{font-size:12px;color:var(--muted)}
+  .group{display:flex;flex-direction:column;gap:8px}
+  .row{display:flex;gap:8px;align-items:center}
+  .editor-area{flex:1;display:flex;flex-direction:column}
+  .page-sheet{width:100%;height:100%;background:linear-gradient(180deg,#071827,#051018);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,0.6);position:relative;overflow:hidden;display:flex;flex-direction:column}
+  .page-inner{flex:1;padding:18px;overflow:auto;position:relative}
+  .page{min-height:60vh;padding:18px;border-radius:6px;background:transparent;color:#e6eef6;outline:none;position:relative;z-index:1}
+  .bg-plain{background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent)}
+  .bg-ruled{background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px); background-size: 100% 28px;}
+  .bg-graph{background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px); background-size: 28px 28px, 28px 28px;}
+  .inline-img{max-width:90%;height:auto;border-radius:6px}
+  .emoji-panel{position:absolute;z-index:140;display:grid;grid-template-columns:repeat(8,1fr);gap:6px;padding:8px;background:rgba(3,8,15,0.96);border-radius:8px;border:1px solid rgba(255,255,255,0.04);max-height:260px;overflow:auto}
+  .emoji-item{padding:6px;border-radius:6px;cursor:pointer;font-size:18px}
+  .emoji-item:hover{transform:scale(1.08)}
+  .page-dropdown{position:absolute;left:0;top:44px;background:linear-gradient(180deg,rgba(2,6,10,0.96),rgba(3,9,14,0.96));border:1px solid rgba(255,255,255,0.04);border-radius:8px;padding:8px;box-shadow:0 14px 40px rgba(0,0,0,0.6);z-index:120;min-width:220px;display:none}
+  .page-item{padding:8px 10px;border-radius:6px;color:var(--muted);cursor:pointer}
+  .page-item:hover{background:rgba(255,255,255,0.02);color:#fff}
+  .page-item.active{background:linear-gradient(90deg,var(--accent),#2be0ff);color:#022}
+  .add-page-line{padding:8px 10px;border-radius:6px;margin-top:6px;background:linear-gradient(90deg,rgba(125,211,252,0.06),rgba(43,224,255,0.03));cursor:pointer;color:#9ff}
+  /* canvas overlay */
+  .ink-canvas{position:absolute;left:0;top:0;right:0;bottom:0;width:100%;height:100%;z-index:50;pointer-events:none}
+  .ink-active{pointer-events:auto}
+  /* toolbox */
+  .draw-toolbox{position:fixed;z-index:200;left:80px;top:120px;width:260px;background:rgba(3,8,15,0.96);border-radius:10px;border:1px solid rgba(56,189,248,0.12);box-shadow:0 12px 40px rgba(56,189,248,0.06);padding:8px;color:var(--muted);cursor:default}
+  .toolbox-header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;margin-bottom:6px;background:linear-gradient(90deg,rgba(56,189,248,0.02),rgba(43,224,255,0.02));font-weight:700;color:#dff}
+  .tool-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .tool-btn{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted);padding:6px;border-radius:6px;cursor:pointer}
+  .tool-btn.active{background:linear-gradient(90deg,rgba(125,211,252,0.08),rgba(43,224,255,0.03));box-shadow:var(--glow);color:#fff}
+  .color-swatch{width:26px;height:22px;border-radius:6px;border:1px solid rgba(255,255,255,0.05);cursor:pointer}
+  .toolbox-footer{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+  .small-quiet{font-size:12px;color:var(--muted)}
+  @media(max-width:980px){ .layout{flex-direction:column} .sidebar{width:100%} .page{min-height:50vh;padding:12px} .draw-toolbox{left:12px;top:80px} }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="titlebar">
+      <div class="brand">
+        <div style="font-size:20px">🚀✨</div>
+        <div class="name">PluggaNotes</div>
+        <div class="subtitle">Dark Cascadia • Rich-text • Draw Mode</div>
+      </div>
+      <div class="top-actions">
+        <div class="small">Session-local</div>
+      </div>
+    </div>
+
+    <div class="toprow">
+      <div class="tabs-wrapper" style="width:100%">
+        <div class="tabs" id="tabs"></div>
+      </div>
+      <div class="top-actions" style="margin-left:12px">
+        <button id="addNotebook" class="btn">+ Notebook</button>
+        <button id="exportHtml" class="btn">Export HTML</button>
+        <button id="exportTxt" class="btn">Export TXT</button>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div class="sidebar panel">
+        <div style="font-weight:700">Controls</div>
+
+        <div class="group">
+          <div class="small">Formatting</div>
+          <div class="toolbar" id="toolbar">
+            <button id="undoBtn" class="format-btn" title="Undo (Ctrl/Cmd+Z)">↶</button>
+            <button id="redoBtn" class="format-btn" title="Redo (Ctrl/Cmd+Y)">↷</button>
+            <button id="boldBtn" class="format-btn" title="Bold (Ctrl/Cmd+B)"><strong>B</strong></button>
+            <button id="italicBtn" class="format-btn" title="Italic (Ctrl/Cmd+I)"><em>I</em></button>
+            <button id="underlineBtn" class="format-btn" title="Underline"><u>U</u></button>
+            <button id="highlightBtn" class="format-btn" title="Highlighter">🖍️</button>
+            <div id="hlSwatch" style="width:18px;height:18px;border-radius:4px;background:rgba(255,238,136,0.45);margin-left:6px;border:1px solid rgba(255,255,255,0.04)"></div>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="small">Insert</div>
+          <div class="row">
+            <button id="linkBtn" class="btn">Link</button>
+            <button id="emojiBtn" class="btn">Emoji</button>
+            <button id="imgBtn" class="btn">Image</button>
+            <input id="imgInput" type="file" accept="image/*" style="display:none"/>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="small">Font & Page</div>
+          <div class="row">
+            <select id="fontToggle" class="input">
+              <option value="cascadia">Cascadia Code</option>
+              <option value="times">Times New Roman</option>
+            </select>
+            <select id="bgSelect" class="input">
+              <option value="plain">Plain</option>
+              <option value="ruled">College-ruled</option>
+              <option value="graph">Graph</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="small">Text size (applies to selection)</div>
+          <div class="row">
+            <input id="fontSizeSlider" type="range" min="10" max="48" value="16" style="width:160px"/>
+            <div class="small" id="fontSizeVal">16px</div>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="small">Pages</div>
+          <div style="display:flex;gap:8px">
+            <button id="addPage" class="btn">+ Page</button>
+            <button id="delPage" class="btn">× Page</button>
+          </div>
+          <div style="margin-top:8px">
+            <button id="renamePage" class="btn">Rename Page</button>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="small">Draw</div>
+          <div style="display:flex;gap:8px">
+            <button id="toggleDraw" class="btn">🖊️ Draw Mode</button>
+            <button id="clearAllInk" class="btn">Clear Ink</button>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="small">Other</div>
+          <button id="clearSession" class="btn">Clear Session</button>
+        </div>
+      </div>
+
+      <div class="editor-area panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div style="font-weight:700">PluggaNotes Editor</div>
+          <div class="small">Tip: click tab caret to see pages; double-click page to rename</div>
+        </div>
+
+        <div class="page-sheet">
+          <div class="page-inner" id="pageInner">
+            <!-- contenteditable page injected here -->
+          </div>
+          <!-- canvas overlay for drawing (covers page-inner) -->
+          <canvas id="inkCanvas" class="ink-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div id="pageDropdown" class="page-dropdown"></div>
+    <div id="emojiPicker" class="emoji-panel" style="display:none"></div>
+    <!-- Draw toolbox (hidden until Draw Mode on) -->
+    <div id="drawToolbox" class="draw-toolbox" style="display:none">
+      <div class="toolbox-header" id="toolboxHeader">✏️ Draw Toolbox <span id="toolboxClose" style="cursor:pointer">✖</span></div>
+      <div class="tool-row" id="toolButtons">
+        <button class="tool-btn" data-tool="pen" id="toolPen">✏️</button>
+        <button class="tool-btn" data-tool="line" id="toolLine">➖</button>
+        <button class="tool-btn" data-tool="rect" id="toolRect">⬜</button>
+        <button class="tool-btn" data-tool="circle" id="toolCircle">⭕</button>
+        <button class="tool-btn" data-tool="eraser" id="toolEraser">🩹</button>
+      </div>
+
+      <div style="margin-top:8px">
+        <div class="small">Color</div>
+        <div class="tool-row" id="colorRow">
+          <div class="color-swatch" style="background:#ffffff" data-color="#ffffff"></div>
+          <div class="color-swatch" style="background:#ffd966" data-color="#ffd966"></div>
+          <div class="color-swatch" style="background:#7fffd4" data-color="#7fffd4"></div>
+          <div class="color-swatch" style="background:#ffb6c1" data-color="#ffb6c1"></div>
+          <div class="color-swatch" style="background:#38bdf8" data-color="#38bdf8"></div>
+          <input type="color" id="customColor" style="margin-left:6px"/>
+        </div>
+      </div>
+
+      <div style="margin-top:8px">
+        <div class="small">Thickness</div>
+        <input id="thickness" type="range" min="1" max="30" value="3" style="width:100%"/>
+      </div>
+
+      <div class="toolbox-footer">
+        <div class="small-quiet">Mode: <span id="activeToolLabel">pen</span></div>
+        <div>
+          <button id="btnClearInk" class="btn">Clear</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+/* PluggaNotes with Draw Mode v1 (stroke-based eraser)
+   - Notebook + pages model (sessionStorage)
+   - Rich text editor per page
+   - Draw overlay: vector strokes saved per page
+   - Draggable neon Cascadia toolbox
+*/
+
+// Helpers
+const uid = (p='id') => p + '_' + Math.random().toString(36).slice(2,9);
+const SESSION_KEY = 'plugga_notes_draw_v1';
+
+// DOM refs
+const tabsEl = document.getElementById('tabs');
+const pageInner = document.getElementById('pageInner');
+const inkCanvas = document.getElementById('inkCanvas');
+const pageDropdown = document.getElementById('pageDropdown');
+const emojiPicker = document.getElementById('emojiPicker');
+
+const addNotebookBtn = document.getElementById('addNotebook');
+const exportHtmlBtn = document.getElementById('exportHtml');
+const exportTxtBtn = document.getElementById('exportTxt');
+
+const undoBtn = document.getElementById('undoBtn');
+const redoBtn = document.getElementById('redoBtn');
+const boldBtn = document.getElementById('boldBtn');
+const italicBtn = document.getElementById('italicBtn');
+const underlineBtn = document.getElementById('underlineBtn');
+const highlightBtn = document.getElementById('highlightBtn');
+const hlSwatch = document.getElementById('hlSwatch');
+
+const linkBtn = document.getElementById('linkBtn');
+const emojiBtn = document.getElementById('emojiBtn');
+const imgBtn = document.getElementById('imgBtn');
+const imgInput = document.getElementById('imgInput');
+
+const fontToggle = document.getElementById('fontToggle');
+const bgSelect = document.getElementById('bgSelect');
+const fontSizeSlider = document.getElementById('fontSizeSlider');
+const fontSizeVal = document.getElementById('fontSizeVal');
+
+const addPageBtn = document.getElementById('addPage');
+const delPageBtn = document.getElementById('delPage');
+const renamePageBtn = document.getElementById('renamePage');
+const clearSessionBtn = document.getElementById('clearSession');
+
+const toggleDrawBtn = document.getElementById('toggleDraw');
+const drawToolbox = document.getElementById('drawToolbox');
+const toolboxHeader = document.getElementById('toolboxHeader');
+const toolboxClose = document.getElementById('toolboxClose');
+const toolButtons = document.getElementById('toolButtons');
+const toolPen = document.getElementById('toolPen');
+const toolLine = document.getElementById('toolLine');
+const toolRect = document.getElementById('toolRect');
+const toolCircle = document.getElementById('toolCircle');
+const toolEraser = document.getElementById('toolEraser');
+const colorRow = document.getElementById('colorRow');
+const customColor = document.getElementById('customColor');
+const thickness = document.getElementById('thickness');
+const btnClearInk = document.getElementById('btnClearInk');
+const btnClearAllInk = document.getElementById('clearAllInk');
+const activeToolLabel = document.getElementById('activeToolLabel');
+
+const EMOJI_SET = ("😀 😁 😂 🤣 😃 😄 😅 😆 😉 😊 😋 😎 😍 😘 🙂 🤗 🤔 🤩 😇 🥳 😴 😕 😮 😱 😳 " +
+"🚀 ✨ 🔥 ⭐ 💻 📚 📖 ✏️ 🖊️ 📎 📌 🔒 🔑 ✅ ❌ ➕ ➖ ➡️ ⬅️ ⬆️ ⬇️ " +
+"🌱 🌿 🍀 🌻 🌸 🌼 ☀️ 🌙 🌧️ 🌈 🍎 🍌 🍓 🍕 🍰 ☕ 🎮 🎧 🎤 ⚽ 🏆 " +
+"✈️ 🚆 🚗 🚲 🗺️ 🧭 📷 🖼️ 🧠 🔬 ⚙️ 🧰 🧪 🧩 🔧 🔨").split(/\s+/).filter(Boolean);
+
+const HL_COLORS = ['rgba(255,238,136,0.45)','rgba(186,255,201,0.35)','rgba(255,190,219,0.35)','rgba(173,216,255,0.35)'];
+
+let notebooks = [];
+let activeNotebookId = null;
+let isDrawMode = false;
+
+// Drawing state (live)
+let dctx, canvasRect, drawing = false;
+let currentStroke = null; // object being drawn
+// available tools: pen, line, rect, circle, eraser
+let activeTool = 'pen';
+let activeColor = '#ffd966';
+let activeWidth = 3;
+
+// load session
+function loadSession(){
+  try{
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    if(raw) notebooks = JSON.parse(raw);
+  }catch(e){ notebooks = []; }
+  if(!notebooks || notebooks.length===0){
+    notebooks = [{
+      id: uid('nb'),
+      title: 'My Notebook',
+      pages: [{ id: uid('pg'), name: 'Page 1', html: '<p>Start typing your notes here...</p>', font:'cascadia', bg:'plain', drawings: [] }],
+      current: 0
+    }];
+  }
+  if(!activeNotebookId) activeNotebookId = notebooks[0].id;
+}
+function saveSession(){ try{ sessionStorage.setItem(SESSION_KEY, JSON.stringify(notebooks)); }catch(e){} }
+function getActiveNotebook(){ return notebooks.find(n => n.id === activeNotebookId); }
+function getActivePage(){ const nb = getActiveNotebook(); return nb ? nb.pages[nb.current] : null; }
+function escapeHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+
+// render UI
+function renderTabs(){
+  tabsEl.innerHTML = '';
+  notebooks.forEach(nb=>{
+    const t=document.createElement('div'); t.className='tab' + (nb.id===activeNotebookId ? ' active':'' );
+    t.innerHTML = `<span class="title">${escapeHtml(nb.title)}</span><span class="caret">▼</span>`;
+    t.onclick = (e)=> {
+      if(e.target.classList.contains('caret') || e.offsetX > t.clientWidth - 28) { showPageDropdown(nb, t); }
+      else { activateNotebook(nb.id); }
+    };
+    t.ondblclick = ()=> { const name = prompt('Rename notebook', nb.title); if(name){ nb.title = name; renderTabs(); saveSession(); } };
+    tabsEl.appendChild(t);
+  });
+}
+
+function activateNotebook(id){
+  saveCurrentPage();
+  activeNotebookId = id;
+  renderTabs();
+  renderActivePage();
+  hidePageDropdown();
+}
+
+function renderActivePage(){
+  const pg = getActivePage();
+  if(!pg){ pageInner.innerHTML = '<p></p>'; return; }
+  pageInner.innerHTML = '';
+  const page = document.createElement('div');
+  page.className = 'page ' + (pg.bg === 'ruled' ? 'bg-ruled' : (pg.bg === 'graph' ? 'bg-graph' : 'bg-plain'));
+  page.contentEditable = true; page.spellcheck = false;
+  page.innerHTML = pg.html || '<p></p>';
+  page.style.fontFamily = pg.font === 'times' ? "'Times New Roman', serif" : "'Cascadia Code', monospace";
+  pageInner.appendChild(page);
+  setTimeout(()=> page.focus(),60);
+  // events
+  page.addEventListener('input', ()=> { pg.html = page.innerHTML; saveSession(); updateFormatButtons(); });
+  page.addEventListener('mouseup', updateFormatButtons);
+  page.addEventListener('keyup', updateFormatButtons);
+  page.addEventListener('paste', handlePasteImage);
+  // prepare canvas for this page and draw existing strokes
+  resizeCanvasToPage();
+  renderCanvas();
+  updateFormatButtons();
+}
+
+function saveCurrentPage(){
+  const nb = getActiveNotebook(); if(!nb) return;
+  const el = getEditorContentEl(); if(el) nb.pages[nb.current].html = el.innerHTML;
+  // also ensure drawings saved (they live in the model already)
+  saveSession();
+}
+
+// page dropdown
+function showPageDropdown(nb, tabEl){
+  pageDropdown.innerHTML = '';
+  nb.pages.forEach((pg, idx) => {
+    const it = document.createElement('div'); it.className = 'page-item' + (idx === nb.current ? ' active' : '');
+    it.textContent = pg.name || ('Page ' + (idx+1));
+    it.onclick = ()=> { saveCurrentPage(); nb.current = idx; renderActivePage(); hidePageDropdown(); };
+    it.ondblclick = (e) => { e.stopPropagation(); const name = prompt('Rename page', pg.name || ('Page ' + (idx+1))); if(name){ pg.name = name; renderTabs(); showPageDropdown(nb, tabEl); saveSession(); } };
+    pageDropdown.appendChild(it);
+  });
+  const add = document.createElement('div'); add.className='add-page-line'; add.textContent='+ Add Page';
+  add.onclick = ()=> {
+    const name = prompt('Page name', 'Page ' + (nb.pages.length+1));
+    nb.pages.push({ id: uid('pg'), name: name || ('Page '+(nb.pages.length+1)), html: '<p></p>', font: nb.pages[0]?.font || 'cascadia', bg: 'plain', drawings: [] });
+    nb.current = nb.pages.length-1;
+    saveSession(); renderTabs(); renderActivePage(); showPageDropdown(nb, tabEl);
+  };
+  pageDropdown.appendChild(add);
+  const r = tabEl.getBoundingClientRect();
+  pageDropdown.style.left = (r.left + window.scrollX) + 'px';
+  pageDropdown.style.top = (r.bottom + window.scrollY + 6) + 'px';
+  pageDropdown.style.display = 'block';
+}
+function hidePageDropdown(){ pageDropdown.style.display = 'none'; }
+document.addEventListener('click', (e)=> { if(!pageDropdown.contains(e.target) && !e.target.closest('.tab')) hidePageDropdown(); });
+
+// tab / page actions
+addNotebookBtn.onclick = ()=> {
+  const name = prompt('Notebook name', 'Notebook ' + (notebooks.length+1));
+  const nb = { id: uid('nb'), title: name || ('Notebook '+(notebooks.length+1)), pages: [{ id: uid('pg'), name: 'Page 1', html: '<p></p>', font:'cascadia', bg:'plain', drawings: [] }], current:0 };
+  notebooks.push(nb); activateNotebook(nb.id); saveSession();
+};
+document.getElementById('addPage').onclick = ()=> {
+  const nb = getActiveNotebook(); if(!nb) return;
+  const name = prompt('Page name','Page '+(nb.pages.length+1));
+  nb.pages.push({ id: uid('pg'), name: name || ('Page '+(nb.pages.length+1)), html:'<p></p>', font: nb.pages[nb.current]?.font || 'cascadia', bg:'plain', drawings: [] });
+  nb.current = nb.pages.length - 1; renderTabs(); renderActivePage(); saveSession();
+};
+document.getElementById('delPage').onclick = ()=> {
+  const nb = getActiveNotebook(); if(!nb) return;
+  if(nb.pages.length === 1){ if(confirm('Clear the only page?')){ nb.pages[0].html = '<p></p>'; nb.pages[0].drawings = []; renderActivePage(); saveSession(); } return; }
+  if(!confirm('Delete this page?')) return;
+  nb.pages.splice(nb.current,1);
+  if(nb.current >= nb.pages.length) nb.current = nb.pages.length - 1;
+  renderTabs(); renderActivePage(); saveSession();
+};
+renamePageBtn.onclick = ()=> {
+  const nb = getActiveNotebook(); if(!nb) return; const pg = getActivePage(); if(!pg) return;
+  const name = prompt('Rename page', pg.name || ''); if(name){ pg.name = name; renderTabs(); saveSession(); renderActivePage(); }
+};
+clearSessionBtn.onclick = ()=> { if(confirm('Clear session (remove all notebooks) for this browser tab?')){ sessionStorage.removeItem(SESSION_KEY); location.reload(); } };
+
+// formatting
+function exec(cmd, val=null){ document.execCommand(cmd,false,val); saveCurrentPage(); updateFormatButtons(); }
+undoBtn.onclick = ()=> exec('undo');
+redoBtn.onclick = ()=> exec('redo');
+boldBtn.onclick = ()=> exec('bold');
+italicBtn.onclick = ()=> exec('italic');
+underlineBtn.onclick = ()=> exec('underline');
+
+function updateFormatButtons(){
+  try{
+    boldBtn.classList.toggle('active', document.queryCommandState('bold'));
+    italicBtn.classList.toggle('active', document.queryCommandState('italic'));
+    underlineBtn.classList.toggle('active', document.queryCommandState('underline'));
+  }catch(e){}
+}
+
+// highlighter
+let hlIndex = 0;
+highlightBtn.onclick = ()=> {
+  const color = HL_COLORS[hlIndex % HL_COLORS.length]; hlIndex++;
+  hlSwatch.style.background = color;
+  const sel = window.getSelection(); if(!sel.rangeCount) return;
+  const range = sel.getRangeAt(0); if(range.collapsed) return;
+  try{
+    const span = document.createElement('span'); span.style.background = color; span.style.borderRadius='3px';
+    span.appendChild(range.extractContents());
+    range.insertNode(span);
+    const r2 = document.createRange(); r2.setStartAfter(span); r2.collapse(true);
+    sel.removeAllRanges(); sel.addRange(r2);
+    saveCurrentPage();
+  }catch(e){
+    document.execCommand('hiliteColor', false, color);
+    saveCurrentPage();
+  }
+};
+
+// link
+linkBtn.onclick = ()=> {
+  const url = prompt('Enter URL (https://...)','https://');
+  if(url) exec('createLink', url);
+};
+
+// emoji
+emojiBtn.onclick = (e)=> {
+  renderEmojiPicker();
+  emojiPicker.style.display = emojiPicker.style.display === 'grid' ? 'none' : 'grid';
+  const rect = emojiBtn.getBoundingClientRect();
+  emojiPicker.style.left = (rect.left - 20) + 'px';
+  emojiPicker.style.top = (rect.bottom + 8) + 'px';
+};
+function renderEmojiPicker(){
+  emojiPicker.innerHTML = '';
+  EMOJI_SET.forEach(em => {
+    const d = document.createElement('div'); d.className='emoji-item'; d.textContent = em;
+    d.onclick = ()=> { insertTextAtCaret(em); emojiPicker.style.display = 'none'; saveCurrentPage(); };
+    emojiPicker.appendChild(d);
+  });
+}
+document.addEventListener('click', (e) => { if(!emojiPicker.contains(e.target) && e.target !== emojiBtn) emojiPicker.style.display = 'none'; });
+
+// image insert
+imgBtn.onclick = ()=> imgInput.click();
+imgInput.onchange = (e)=> {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=> {
+    const img = document.createElement('img'); img.src = r.result; img.className='inline-img';
+    const el = getEditorContentEl(); if(!el) return;
+    insertNodeAtCaret(el, img); saveCurrentPage();
+  };
+  r.readAsDataURL(f); e.target.value='';
+};
+
+// font & background
+fontToggle.onchange = (e)=> {
+  const pg = getActivePage(); if(!pg) return; pg.font = e.target.value === 'times' ? 'times' : 'cascadia';
+  const el = getEditorContentEl(); if(el) el.style.fontFamily = pg.font === 'times' ? "'Times New Roman', serif" : "'Cascadia Code', monospace";
+  saveCurrentPage();
+};
+bgSelect.onchange = (e)=> {
+  const pg = getActivePage(); if(!pg) return; pg.bg = e.target.value;
+  const el = getEditorContentEl(); if(!el) return; el.classList.remove('bg-plain','bg-ruled','bg-graph');
+  if(pg.bg === 'ruled') el.classList.add('bg-ruled'); else if(pg.bg === 'graph') el.classList.add('bg-graph'); else el.classList.add('bg-plain');
+  saveCurrentPage();
+};
+
+// font-size slider applies to selection or caret word
+function applyFontSizeToSelection(px){
+  const el = getEditorContentEl(); if(!el) return;
+  const sel = window.getSelection(); if(!sel.rangeCount) return;
+  const range = sel.getRangeAt(0);
+  if(range.collapsed){
+    const node = sel.anchorNode; if(!node) return;
+    if(node.nodeType === Node.TEXT_NODE){
+      const text = node.textContent; let i = sel.anchorOffset; let s = i; while(s>0 && /\S/.test(text[s-1])) s--; let e = i; while(e<text.length && /\S/.test(text[e])) e++;
+      if(s===e){ const span = document.createElement('span'); span.style.fontSize = px + 'px'; span.appendChild(document.createTextNode('\u200b')); range.insertNode(span); const nr = document.createRange(); nr.setStart(span.firstChild,1); nr.collapse(true); sel.removeAllRanges(); sel.addRange(nr); return; }
+      const wr = document.createRange(); wr.setStart(node,s); wr.setEnd(node,e); const frag = wr.extractContents(); const span = document.createElement('span'); span.style.fontSize = px + 'px'; span.appendChild(frag); wr.insertNode(span); const r2 = document.createRange(); r2.setStartAfter(span); r2.collapse(true); sel.removeAllRanges(); sel.addRange(r2);
+    } else {
+      const span = document.createElement('span'); span.style.fontSize = px + 'px'; span.appendChild(document.createTextNode('\u200b')); range.insertNode(span); const nr = document.createRange(); nr.setStart(span.firstChild,1); nr.collapse(true); sel.removeAllRanges(); sel.addRange(nr);
+    }
+  } else {
+    try { const frag = range.extractContents(); const span = document.createElement('span'); span.style.fontSize = px + 'px'; span.appendChild(frag); range.insertNode(span); const r2 = document.createRange(); r2.setStartAfter(span); r2.collapse(true); sel.removeAllRanges(); sel.addRange(r2); } catch(e){ document.execCommand('fontSize', false, '7'); replaceFontTagsWithSpan(px); }
+  }
+  saveCurrentPage();
+}
+fontSizeSlider.oninput = (e)=> { fontSizeVal.textContent = e.target.value + 'px'; applyFontSizeToSelection(e.target.value); };
+function replaceFontTagsWithSpan(px){ const el = getEditorContentEl(); if(!el) return; const fonts = el.querySelectorAll('font[size="7"]'); fonts.forEach(f=>{ const sp = document.createElement('span'); sp.style.fontSize = px + 'px'; sp.innerHTML = f.innerHTML; f.parentNode.replaceChild(sp,f); }); }
+
+// insert helpers
+function getEditorContentEl(){ return pageInner.querySelector('.page'); }
+function insertTextAtCaret(text){ const el=getEditorContentEl(); if(!el) return; el.focus(); const sel = window.getSelection(); if(!sel.rangeCount){ el.appendChild(document.createTextNode(text)); return; } const range = sel.getRangeAt(0); range.deleteContents(); const tn = document.createTextNode(text); range.insertNode(tn); range.setStartAfter(tn); range.collapse(true); sel.removeAllRanges(); sel.addRange(range); }
+function insertNodeAtCaret(container,node){ container.focus(); const sel = window.getSelection(); if(!sel.rangeCount){ container.appendChild(node); return; } const range = sel.getRangeAt(0); range.deleteContents(); range.insertNode(node); range.setStartAfter(node); range.collapse(true); sel.removeAllRanges(); sel.addRange(range); }
+
+// export
+exportHtmlBtn.onclick = ()=> {
+  const nb = getActiveNotebook(); if(!nb) return alert('No notebook'); const pg = getActivePage(); if(!pg) return alert('No page');
+  // render ink layer to PNG and include
+  const canvasImg = renderCanvasToDataURL(); // returns dataURL or null
+  const imgTag = canvasImg ? `<div><img src="${canvasImg}" style="max-width:100%"></div>` : '';
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(nb.title)} - ${escapeHtml(pg.name||'page')}</title></head><body>${getEditorContentEl().innerHTML}${imgTag}</body></html>`;
+  downloadBlob(html, (nb.title||'page') + '.html', 'text/html');
+};
+exportTxtBtn.onclick = ()=> {
+  const txt = stripHtml(getEditorContentEl().innerHTML); const nb = getActiveNotebook(); downloadBlob(txt, (nb?.title || 'page') + '.txt', 'text/plain');
+};
+function downloadBlob(content, filename, mime){ const blob = new Blob([content], { type: mime }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href); }
+function stripHtml(html){ const d = document.createElement('div'); d.innerHTML = html; return d.innerText || d.textContent || ''; }
+
+// Handle pasted images
+function handlePasteImage(ev){
+  const items = (ev.clipboardData || ev.originalEvent.clipboardData).items || [];
+  for(const it of items){
+    if(it.type && it.type.indexOf('image') !== -1){
+      const f = it.getAsFile(); const r = new FileReader();
+      r.onload = ()=> { const img = document.createElement('img'); img.src = r.result; img.className='inline-img'; insertNodeAtCaret(getEditorContentEl(), img); saveCurrentPage(); };
+      r.readAsDataURL(f); ev.preventDefault();
+    }
+  }
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', (e)=> {
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase() === 'b'){ e.preventDefault(); exec('bold'); }
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase() === 'i'){ e.preventDefault(); exec('italic'); }
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase() === 'u'){ e.preventDefault(); exec('underline'); }
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase() === 'z'){ e.preventDefault(); exec('undo'); }
+  if((e.ctrlKey||e.metaKey) && (e.key.toLowerCase()==='y' || (e.shiftKey && e.key.toLowerCase()==='z'))){ e.preventDefault(); exec('redo'); }
+});
+function exec(cmd,val=null){ document.execCommand(cmd,false,val); saveCurrentPage(); updateFormatButtons(); }
+function updateFormatButtons(){ try{ boldBtn.classList.toggle('active', document.queryCommandState('bold')); italicBtn.classList.toggle('active', document.queryCommandState('italic')); underlineBtn.classList.toggle('active', document.queryCommandState('underline')); }catch(e){} }
+
+// ------------------- DRAW MODE -------------------
+
+// helpers for vector strokes
+function makePenStroke(color,width,points){ return { type:'pen', color, width, points }; }
+function makeLineStroke(color,width,start,end){ return { type:'line', color, width, start, end }; }
+function makeRectStroke(color,width,start,end){ return { type:'rect', color, width, start, end }; }
+function makeCircleStroke(color,width,start,end){ return { type:'circle', color, width, start, end }; }
+
+// canvas & size
+function resizeCanvasToPage(){
+  const wrapper = document.querySelector('.page-sheet');
+  const rect = wrapper.getBoundingClientRect();
+  inkCanvas.width = rect.width;
+  inkCanvas.height = rect.height;
+  inkCanvas.style.left = wrapper.offsetLeft + 'px';
+  inkCanvas.style.top = wrapper.offsetTop + 'px';
+  canvasRect = wrapper.getBoundingClientRect();
+  dctx = inkCanvas.getContext('2d');
+  // position the canvas so it overlays page-inner
+  inkCanvas.style.position = 'absolute';
+  const sheet = document.querySelector('.page-sheet');
+  inkCanvas.style.left = sheet.offsetLeft + 'px';
+  inkCanvas.style.top = sheet.offsetTop + 'px';
+  // full overlay inside page-sheet, but we will translate coordinates relative to page-inner
+  // Set CSS to cover only page-inner area:
+  inkCanvas.style.left = sheet.querySelector('.page-inner').offsetLeft + 'px';
+  inkCanvas.style.top = sheet.querySelector('.page-inner').offsetTop + 'px';
+  inkCanvas.style.width = sheet.querySelector('.page-inner').clientWidth + 'px';
+  inkCanvas.style.height = sheet.querySelector('.page-inner').clientHeight + 'px';
+  // set drawing scale
+  inkCanvas.style.zIndex = 50;
+  // use devicePixelRatio for crisp lines
+  const ratio = window.devicePixelRatio || 1;
+  const w = sheet.querySelector('.page-inner').clientWidth;
+  const h = sheet.querySelector('.page-inner').clientHeight;
+  inkCanvas.width = Math.round(w * ratio);
+  inkCanvas.height = Math.round(h * ratio);
+  inkCanvas.style.width = w + 'px';
+  inkCanvas.style.height = h + 'px';
+  dctx.setTransform(ratio,0,0,ratio,0,0);
+  // ensure pointer events only when draw mode active
+  inkCanvas.classList.toggle('ink-active', isDrawMode);
+}
+
+// convert global mouse coords to canvas local coords (relative to page-inner)
+function getLocalCoords(evt){
+  const rc = pageInner.getBoundingClientRect();
+  let x = (evt.clientX - rc.left);
+  let y = (evt.clientY - rc.top);
+  // clamp
+  x = Math.max(0, Math.min(x, inkCanvas.width)); y = Math.max(0, Math.min(y, inkCanvas.height));
+  return { x, y };
+}
+
+// render strokes from active page
+function renderCanvas(){
+  if(!dctx) return;
+  // clear
+  dctx.clearRect(0,0,inkCanvas.width,inkCanvas.height);
+  const pg = getActivePage();
+  if(!pg || !pg.drawings) return;
+  const list = pg.drawings;
+  list.forEach(st => {
+    dctx.save();
+    dctx.lineWidth = st.width;
+    dctx.strokeStyle = st.color;
+    dctx.fillStyle = st.color;
+    if(st.type === 'pen'){
+      dctx.beginPath();
+      st.points.forEach((pt,i)=> {
+        if(i===0) dctx.moveTo(pt.x, pt.y); else dctx.lineTo(pt.x, pt.y);
+      });
+      dctx.stroke();
+    } else if(st.type === 'line'){
+      dctx.beginPath(); dctx.moveTo(st.start.x, st.start.y); dctx.lineTo(st.end.x, st.end.y); dctx.stroke();
+    } else if(st.type === 'rect'){
+      const x = Math.min(st.start.x, st.end.x), y = Math.min(st.start.y, st.end.y);
+      const w = Math.abs(st.start.x - st.end.x), h = Math.abs(st.start.y - st.end.y);
+      dctx.strokeRect(x, y, w, h);
+    } else if(st.type === 'circle'){
+      const cx = (st.start.x + st.end.x)/2, cy = (st.start.y + st.end.y)/2;
+      const rx = Math.abs(st.end.x - st.start.x)/2, ry = Math.abs(st.end.y - st.start.y)/2;
+      const r = Math.max(rx, ry);
+      dctx.beginPath(); dctx.ellipse(cx, cy, r, r, 0, 0, Math.PI*2); dctx.stroke();
+    }
+    dctx.restore();
+  });
+}
+
+// render canvas to dataURL (for export) — returns PNG or null if no drawings
+function renderCanvasToDataURL(){
+  const pg = getActivePage(); if(!pg || !pg.drawings || pg.drawings.length === 0) return null;
+  // draw onto temporary canvas at natural size
+  // we already drew into inkCanvas at ratio scale, so just toDataURL from current canvas
+  try{
+    // create a copy to put behind text? For now return inkPNG alone
+    return inkCanvas.toDataURL('image/png');
+  }catch(e){ return null; }
+}
+
+// drawing interactions
+function startStroke(evt){
+  if(!isDrawMode) return;
+  const local = getLocalCoords(evt);
+  drawing = true;
+  if(activeTool === 'pen'){
+    currentStroke = makePenStroke(activeColor, Number(activeWidth), [{ x: local.x, y: local.y }]);
+  } else if(activeTool === 'line'){
+    currentStroke = makeLineStroke(activeColor, Number(activeWidth), { x: local.x, y: local.y }, { x: local.x, y: local.y });
+  } else if(activeTool === 'rect'){
+    currentStroke = makeRectStroke(activeColor, Number(activeWidth), { x: local.x, y: local.y }, { x: local.x, y: local.y });
+  } else if(activeTool === 'circle'){
+    currentStroke = makeCircleStroke(activeColor, Number(activeWidth), { x: local.x, y: local.y }, { x: local.x, y: local.y });
+  } else if(activeTool === 'eraser'){
+    // eraser: detect stroke under point and remove
+    const pg = getActivePage(); if(!pg) return;
+    const hitIndex = findStrokeAtPoint(local.x, local.y);
+    if(hitIndex !== -1){ pg.drawings.splice(hitIndex, 1); saveSession(); renderCanvas(); }
+    drawing = false; currentStroke = null;
+  }
+}
+
+function moveStroke(evt){
+  if(!drawing || !currentStroke) return;
+  const local = getLocalCoords(evt);
+  if(currentStroke.type === 'pen'){
+    currentStroke.points.push({ x: local.x, y: local.y });
+  } else {
+    currentStroke.end = { x: local.x, y: local.y };
+  }
+  // live draw onto canvas (render all + current)
+  renderCanvas();
+  // draw current stroke on top
+  dctx.save();
+  dctx.lineWidth = currentStroke.width;
+  dctx.strokeStyle = currentStroke.color;
+  dctx.fillStyle = currentStroke.color;
+  if(currentStroke.type === 'pen'){
+    dctx.beginPath();
+    currentStroke.points.forEach((pt,i)=> { if(i===0) dctx.moveTo(pt.x, pt.y); else dctx.lineTo(pt.x, pt.y); });
+    dctx.stroke();
+  } else if(currentStroke.type === 'line'){
+    dctx.beginPath(); dctx.moveTo(currentStroke.start.x, currentStroke.start.y); dctx.lineTo(currentStroke.end.x, currentStroke.end.y); dctx.stroke();
+  } else if(currentStroke.type === 'rect'){
+    const x = Math.min(currentStroke.start.x, currentStroke.end.x), y = Math.min(currentStroke.start.y, currentStroke.end.y);
+    const w = Math.abs(currentStroke.start.x - currentStroke.end.x), h = Math.abs(currentStroke.start.y - currentStroke.end.y);
+    dctx.strokeRect(x, y, w, h);
+  } else if(currentStroke.type === 'circle'){
+    const cx = (currentStroke.start.x + currentStroke.end.x)/2, cy = (currentStroke.start.y + currentStroke.end.y)/2;
+    const rx = Math.abs(currentStroke.end.x - currentStroke.start.x)/2, ry = Math.abs(currentStroke.end.y - currentStroke.start.y)/2;
+    const r = Math.max(rx, ry);
+    dctx.beginPath(); dctx.ellipse(cx, cy, r, r, 0, 0, Math.PI*2); dctx.stroke();
+  }
+  dctx.restore();
+}
+
+function endStroke(evt){
+  if(!drawing) return;
+  drawing = false;
+  if(currentStroke){
+    // push into page drawings
+    const pg = getActivePage(); if(!pg) return;
+    pg.drawings = pg.drawings || [];
+    pg.drawings.push(currentStroke);
+    currentStroke = null;
+    saveSession();
+    renderCanvas();
+  }
+}
+
+// Find stroke at point (simple bounding-box or distance test) — returns index or -1
+function findStrokeAtPoint(x,y){
+  const pg = getActivePage(); if(!pg || !pg.drawings) return -1;
+  // iterate from topmost (end) backwards
+  for(let i = pg.drawings.length - 1; i >= 0; i--){
+    const s = pg.drawings[i];
+    if(s.type === 'pen'){
+      // test distance to any segment point
+      for(let p of s.points){
+        const dx = p.x - x, dy = p.y - y;
+        if(Math.hypot(dx,dy) <= Math.max(8, s.width+4)) return i;
+      }
+    } else if(s.type === 'line'){
+      // distance to segment
+      if(distanceToSegment({x,y}, s.start, s.end) <= Math.max(8, s.width+4)) return i;
+    } else if(s.type === 'rect'){
+      const minx = Math.min(s.start.x, s.end.x), maxx = Math.max(s.start.x, s.end.x);
+      const miny = Math.min(s.start.y, s.end.y), maxy = Math.max(s.start.y, s.end.y);
+      if(x >= minx-6 && x <= maxx+6 && y >= miny-6 && y <= maxy+6) return i;
+    } else if(s.type === 'circle'){
+      const cx = (s.start.x + s.end.x)/2, cy = (s.start.y + s.end.y)/2;
+      const r = Math.max(Math.abs(s.end.x - s.start.x)/2, Math.abs(s.end.y - s.start.y)/2);
+      if(Math.hypot(x-cx,y-cy) <= r+6) return i;
+    }
+  }
+  return -1;
+}
+function distanceToSegment(p, v, w){
+  // p, v, w = {x,y}
+  const l2 = (v.x-w.x)*(v.x-w.x) + (v.y-w.y)*(v.y-w.y);
+  if(l2 === 0) return Math.hypot(p.x - v.x, p.y - v.y);
+  let t = ((p.x - v.x)*(w.x - v.x) + (p.y - v.y)*(w.y - v.y)) / l2;
+  t = Math.max(0, Math.min(1, t));
+  const proj = { x: v.x + t*(w.x - v.x), y: v.y + t*(w.y - v.y) };
+  return Math.hypot(p.x - proj.x, p.y - proj.y);
+}
+
+// wire canvas mouse/touch events
+function attachCanvasEvents(){
+  // map mouse events to functions; use pointer events for unification
+  inkCanvas.addEventListener('pointerdown', (e)=>{ if(!isDrawMode) return; e.preventDefault(); startStroke(e); });
+  window.addEventListener('pointermove', (e)=>{ if(!isDrawMode) return; if(drawing) { moveStroke(e); } });
+  window.addEventListener('pointerup', (e)=>{ if(!isDrawMode) return; if(drawing) endStroke(e); });
+  // touch fallback handled by pointer events
+}
+
+// toolbox behavior (draggable)
+function makeToolboxDraggable(){
+  let dragging=false, startX=0, startY=0, startLeft=0, startTop=0;
+  toolboxHeader.style.cursor = 'move';
+  toolboxHeader.addEventListener('pointerdown', (e)=> {
+    dragging = true; startX = e.clientX; startY = e.clientY;
+    const rect = drawToolbox.getBoundingClientRect();
+    startLeft = rect.left; startTop = rect.top;
+    drawToolbox.setPointerCapture(e.pointerId);
+  });
+  window.addEventListener('pointermove', (e)=> {
+    if(!dragging) return;
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    drawToolbox.style.left = (startLeft + dx) + 'px';
+    drawToolbox.style.top = (startTop + dy) + 'px';
+  });
+  window.addEventListener('pointerup', (e)=> { dragging = false; try{ drawToolbox.releasePointerCapture(e.pointerId); } catch(e){} });
+  toolboxClose.addEventListener('click', ()=> toggleDrawMode(false));
+}
+
+// hook toolbox buttons
+function initToolboxControls(){
+  [toolPen, toolLine, toolRect, toolCircle, toolEraser].forEach(btn => {
+    btn.addEventListener('click', ()=> { setActiveTool(btn.dataset.tool); });
+  });
+  // color swatches
+  Array.from(colorRow.querySelectorAll('.color-swatch')).forEach(s => s.addEventListener('click', ()=> {
+    activeColor = s.dataset.color; customColor.value = rgbToHex(activeColor); updateToolUI();
+  }));
+  customColor.addEventListener('input', ()=> { activeColor = customColor.value; updateToolUI(); });
+  thickness.addEventListener('input', ()=> { activeWidth = Number(thickness.value); updateToolUI(); });
+  btnClearInk.addEventListener('click', ()=> { if(!confirm('Clear all ink on this page?')) return; const pg = getActivePage(); if(pg){ pg.drawings = []; saveSession(); renderCanvas(); }});
+  btnClearAllInk.addEventListener('click', ()=> { if(!confirm('Clear all ink on this page?')) return; const pg = getActivePage(); if(pg){ pg.drawings = []; saveSession(); renderCanvas(); }});
+  // initial UI
+  setActiveTool('pen');
+  updateToolUI();
+}
+
+function setActiveTool(tool){
+  activeTool = tool;
+  activeToolLabel.textContent = tool;
+  Array.from(toolButtons.querySelectorAll('.tool-btn')).forEach(b => b.classList.toggle('active', b.dataset.tool === tool));
+  updateToolUI();
+}
+
+function updateToolUI(){
+  // swatch preview
+  hlSwatch.style.background = activeColor;
+  // thickness value displayed in title
+  thickness.title = activeWidth + 'px';
+}
+
+// toggle draw mode
+function toggleDrawMode(forceOn){
+  isDrawMode = (typeof forceOn === 'boolean') ? forceOn : !isDrawMode;
+  drawToolbox.style.display = isDrawMode ? 'block' : 'none';
+  inkCanvas.classList.toggle('ink-active', isDrawMode);
+  // pointer events allowed only when drawing active
+  if(isDrawMode){
+    // ensure canvas sized
+    resizeCanvasToPage();
+  }
+  // when toggled off, leave ink displayed but not editable
+}
+
+// canvas render and save helpers
+function renderAll(){
+  renderTabs(); renderActivePage(); saveSession(); updateFormatButtons();
+}
+function renderCanvas(){
+  if(!dctx) return;
+  // clear full canvas
+  dctx.clearRect(0,0,inkCanvas.width,inkCanvas.height);
+  const pg = getActivePage();
+  if(!pg || !pg.drawings) return;
+  pg.drawings.forEach(st => {
+    dctx.save();
+    dctx.lineWidth = st.width;
+    dctx.strokeStyle = st.color;
+    dctx.fillStyle = st.color;
+    if(st.type === 'pen'){
+      dctx.beginPath();
+      st.points.forEach((pt,i)=> { if(i===0) dctx.moveTo(pt.x,pt.y); else dctx.lineTo(pt.x,pt.y); });
+      dctx.stroke();
+    } else if(st.type === 'line'){
+      dctx.beginPath(); dctx.moveTo(st.start.x, st.start.y); dctx.lineTo(st.end.x, st.end.y); dctx.stroke();
+    } else if(st.type === 'rect'){
+      const x = Math.min(st.start.x, st.end.x), y = Math.min(st.start.y, st.end.y);
+      const w = Math.abs(st.start.x - st.end.x), h = Math.abs(st.start.y - st.end.y);
+      dctx.strokeRect(x, y, w, h);
+    } else if(st.type === 'circle'){
+      const cx = (st.start.x + st.end.x)/2, cy = (st.start.y + st.end.y)/2;
+      const rx = Math.abs(st.end.x - st.start.x)/2, ry = Math.abs(st.end.y - st.start.y)/2;
+      const r = Math.max(rx, ry);
+      dctx.beginPath(); dctx.ellipse(cx, cy, r, r, 0, 0, Math.PI*2); dctx.stroke();
+    }
+    dctx.restore();
+  });
+}
+
+// helper: convert color like rgb(...) to hex for color input; safe fallback
+function rgbToHex(c){
+  if(!c) return '#000000';
+  if(c[0]==='#') return c;
+  // basic rgb parser
+  const m = c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  if(!m) return '#000000';
+  const r = parseInt(m[1]).toString(16).padStart(2,'0');
+  const g = parseInt(m[2]).toString(16).padStart(2,'0');
+  const b = parseInt(m[3]).toString(16).padStart(2,'0');
+  return '#'+r+g+b;
+}
+
+// find editor content element
+function getEditorContentEl(){ return pageInner.querySelector('.page'); }
+
+// insert/selection helpers used earlier
+function insertTextAtCaret(text){ const el = getEditorContentEl(); if(!el) return; el.focus(); const sel = window.getSelection(); if(!sel.rangeCount){ el.appendChild(document.createTextNode(text)); return; } const range = sel.getRangeAt(0); range.deleteContents(); const tn = document.createTextNode(text); range.insertNode(tn); range.setStartAfter(tn); range.collapse(true); sel.removeAllRanges(); sel.addRange(range); }
+function insertNodeAtCaret(container, node){ container.focus(); const sel = window.getSelection(); if(!sel.rangeCount){ container.appendChild(node); return; } const range = sel.getRangeAt(0); range.deleteContents(); range.insertNode(node); range.setStartAfter(node); range.collapse(true); sel.removeAllRanges(); sel.addRange(range); }
+
+// export helpers already defined
+
+// attach events & init
+loadSession();
+renderAll();
+attachCanvasEvents();
+makeToolboxDraggable();
+initToolboxControls();
+
+// configure canvas resizing on window resize
+window.addEventListener('resize', ()=> { resizeCanvasToPage(); renderCanvas(); });
+
+// toggle draw button
+toggleDrawBtn.addEventListener('click', ()=> { toggleDrawMode(); });
+
+// set initial active color & width from UI
+activeColor = '#ffd966';
+activeWidth = Number(thickness.value);
+
+// when switching pages ensure canvas repainted
+window.addEventListener('beforeunload', ()=> saveCurrentPage() || saveSession());
+
+// helper: render canvas immediately after page load
+setTimeout(()=> { resizeCanvasToPage(); renderCanvas(); }, 120);
+
+// Utility: render the canvas (PNG) used by export
+function renderCanvasToDataURL(){
+  // return dataURL of the ink layer if drawings exist
+  const pg = getActivePage(); if(!pg || !pg.drawings || pg.drawings.length === 0) return null;
+  try{ return inkCanvas.toDataURL('image/png'); }catch(e){ return null; }
+}
+
+// Clear ink (button)
+btnClearInk.addEventListener('click', ()=> { const pg = getActivePage(); if(!pg) return; if(confirm('Clear all ink on this page?')){ pg.drawings = []; saveSession(); renderCanvas(); } });
+
+// small: update format buttons when clicking in page
+document.addEventListener('selectionchange', updateFormatButtons);
+
+</script>
+</body>
+</html>

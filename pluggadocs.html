@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>PluggaWorks Documentation</title>
+<style>
+@font-face { font-family:"Cascadia Code"; src: local("Cascadia Code"), local("CascadiaCode"), local("Fira Code"); }
+:root {
+  --bg:#051225; --panel:#071827; --muted:#9fb4c7; --neon:#38bdf8; --accent:#7dd3fc;
+  --glass:rgba(255,255,255,0.03); --glow:0 18px 60px rgba(56,189,248,0.07);
+}
+html,body {margin:0; height:100%; font-family:"Cascadia Code",monospace; background:var(--bg); color:#e6eef6;}
+.layout { display:flex; min-height:100vh; }
+.sidebar {
+  width:260px; background:var(--panel); border-right:1px solid rgba(255,255,255,0.05);
+  padding:16px; display:flex; flex-direction:column; gap:12px; position:sticky; top:0; height:100vh;
+}
+.sidebar h2 { color:var(--neon); font-size:18px; margin:0 0 12px 0; }
+.sidebar a {
+  text-decoration:none; color:var(--muted); padding:8px 12px; border-radius:8px;
+  transition:background .2s, color .2s;
+}
+.sidebar a:hover { background:rgba(56,189,248,0.08); color:#fff; }
+.content { flex:1; padding:24px; overflow:auto; }
+.content h1 { color:var(--neon); font-size:24px; }
+.content h2 { color:var(--accent); margin-top:28px; }
+.content p { line-height:1.6; color:#d6dee6; }
+.code {
+  background:var(--glass); border:1px solid rgba(255,255,255,0.06); padding:12px; border-radius:8px;
+  font-family:"Cascadia Code",monospace; font-size:13px; overflow-x:auto;
+}
+.note { color:var(--muted); font-size:14px; margin:12px 0; }
+@media(max-width:800px){
+  .sidebar{display:none;}
+  .content{padding:16px;}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="sidebar">
+    <h2>📖 Docs</h2>
+    <a href="#dashboard">🚀 Dashboard</a>
+    <a href="#notes">📓 Notes</a>
+    <a href="#chat">💬 Chat</a>
+    <a href="#mindmap">🧠 Mindmap</a>
+    <a href="#slides">🎥 Slides</a>
+    <a href="#files">📁 Files</a>
+  </nav>
+  <main class="content">
+    <h1>PluggaWorks Documentation</h1>
+    <p>Welcome to the <b>PluggaWorks</b> ecosystem. All apps run fully <i>offline</i>, in your browser, styled with the Cascadia Neon theme. Data is stored locally in <code>localStorage</code> and never leaves your device.</p>
+
+    <h2 id="dashboard">🚀 Dashboard</h2>
+    <p>The Dashboard is your central hub. It shows cubes for each app (Notes, Chat, Mindmap, Slides, Files). Click a cube to open the app in a new tab.</p>
+    <div class="code">&lt;div class="cube" onclick="window.open('plugganotes.html','_blank')"&gt;📓 Notes&lt;/div&gt;</div>
+    <p>You can lock the dashboard with a password. It is stored locally as a salted verifier — <b>not recoverable</b> if lost.</p>
+
+    <h2 id="notes">📓 PluggaNotes</h2>
+    <p>A notebook app with multiple pages and tabs. Features include:</p>
+    <ul>
+      <li>Rich text editing (bold, italic, underline, highlight)</li>
+      <li>Undo/redo</li>
+      <li>Flip between pages with arrows &lt;&gt;</li>
+      <li>Tabs on top like a browser</li>
+      <li>Dark Cascadia UI with glowing highlights</li>
+    </ul>
+    <p class="note">Data is saved automatically to your browser’s localStorage.</p>
+
+    <h2 id="chat">💬 PluggaChat</h2>
+    <p>A local-first chatroom. Features:</p>
+    <ul>
+      <li>A Base-64 encrypted chatroom</li>
+      <li>Enter a passkey for the chat, then start a message.</li>
+      <li>Send a public key thru conventional unencrypted messaging</li>
+      <li>Send the passkey to the other user</li>
+      <li>Have them input the public key</li>
+      <li>Start texting!</li>
+      <li>-------------------------------------------------</li>
+      <li>Usernames and avatars (set at top of chat)</li>
+      <li>Messages stored locally for the session</li>
+      <li>Emoji selector for hundreds of emojis</li>
+      <li>File/image attachments supported</li>
+    </ul>
+    <p class="note">This is not a server chat. All messages are stored locally and cleared when the session ends.</p>
+
+    <h2 id="mindmap">🧠 PluggaMindmap</h2>
+    <p>A radial mindmap editor with Cascadia styling:</p>
+    <ul>
+      <li>Indented outline input → generates nodes</li>
+      <li>Branch-specific colors</li>
+      <li>Expand/collapse nodes</li>
+      <li>Emoji selector for nodes</li>
+    </ul>
+    <p>Use the input panel to type your outline. Click <b>Render</b> to redraw the mindmap.</p>
+
+    <h2 id="slides">🎥 PluggaSlides</h2>
+    <p>A lightweight slide presenter. Features:</p>
+    <ul>
+      <li>Arrow keys to navigate</li>
+      <li>Page indicator &lt;1&gt;</li>
+      <li>Dark neon theme for clean presentations</li>
+    </ul>
+
+    <h2 id="files">📁 Plugga Files</h2>
+    <p>The Files cube stores additional HTML, TXT, images, or PDFs.</p>
+    <ul>
+      <li>Upload files → stored in localStorage</li>
+      <li>Preview in side panel</li>
+      <li>Open HTML files in <code>about:blank</code> (runs standalone)</li>
+      <li>Rename or delete files</li>
+      <li>Optional vault password for encryption (AES-GCM)</li>
+    </ul>
+    <p class="note">All files remain local to your browser. Clear storage to reset.</p>
+
+    <h2>⚡ Tips</h2>
+    <ul>
+      <li>Use <b>Reset</b> in dashboard to clear all stored data</li>
+      <li>All apps can be customized since code is open and local</li>
+      <li>Keep copies of your data if you clear localStorage</li>
+    </ul>
+  </main>
+</div>
+</body>
+</html>

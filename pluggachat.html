@@ -1,0 +1,196 @@
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>PluggaChat — Encrypted Ephemeral Chat</title>
+<script src="https://unpkg.com/openpgp@5.7.0/dist/openpgp.min.js"></script>
+<style>
+  @font-face{ font-family:"Cascadia Code"; src: local("Cascadia Code"), local("CascadiaCode"); }
+  body{margin:0;background:#0b1220;font-family:"Cascadia Code",monospace;color:#e6eef6}
+  .app{max-width:1050px;margin:20px auto;padding:12px;display:grid;grid-template-columns:320px 1fr;gap:14px}
+  .panel{background:rgba(10,15,25,0.95);padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.05);box-shadow:0 8px 20px rgba(0,0,0,0.6)}
+  .chat{display:flex;flex-direction:column;height:75vh}
+  .titlebar{font-weight:700;font-size:18px;text-align:center;margin-bottom:6px;color:#7dd3fc;text-shadow:0 0 8px #38bdf8}
+  .messages{flex:1;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:12px}
+  .msg{display:flex;gap:10px;align-items:flex-start}
+  .avatar{width:44px;height:44px;border-radius:50%;flex:0 0 44px;background:#15212b;background-size:cover;background-position:center;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+  .bubble{background:rgba(255,255,255,0.05);padding:10px 14px;border-radius:12px;max-width:72%}
+  .meta{font-size:12px;color:#9fb4c7;margin-bottom:6px}
+  .composer{padding:8px;border-top:1px solid rgba(255,255,255,0.1)}
+  .row{display:flex;gap:6px;align-items:center}
+  .input{flex:1;background:#0b1220;border:1px solid rgba(255,255,255,0.1);color:#e6eef6;padding:6px 8px;border-radius:8px}
+  .btn{background:#15212b;border:1px solid rgba(255,255,255,0.1);padding:6px 10px;border-radius:8px;color:#9fb4c7;cursor:pointer}
+  .btn:hover{border-color:#7dd3fc;color:#fff}
+  .emoji-btn{cursor:pointer;font-size:18px;margin-right:4px;transition:0.2s}
+  .emoji-btn:hover{transform:scale(1.2)}
+  .emoji-panel{background:#0b1220;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:6px;display:flex;flex-wrap:wrap;gap:6px;max-width:200px}
+  .inline-img{max-width:260px;border-radius:8px;margin-top:6px}
+  video.inline-video{max-width:320px;border-radius:8px;margin-top:6px}
+  .cipherbox{background:#000;padding:6px;border-radius:6px;font-size:11px;color:#9fb4c7;margin-top:6px;white-space:pre-wrap;word-break:break-all}
+  .system{color:#ff7b7b;font-size:13px}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- left control panel -->
+  <div class="panel">
+    <h3>Session Setup</h3>
+    <p style="font-size:13px;color:#9fb4c7">Use a shared passphrase. Messages and attachments are encrypted with it. Ephemeral, local only.</p>
+    <div style="margin-bottom:8px">
+      <label>Passphrase</label><br>
+      <input id="passphrase" class="input" placeholder="shared password">
+    </div>
+    <div style="margin-bottom:8px">
+      <label>Avatar</label><br>
+      <input type="file" id="avatarFile" accept="image/*" class="input">
+    </div>
+  </div>
+
+  <!-- right chat panel -->
+  <div class="panel chat">
+    <div class="titlebar">🚀✨ PluggaChat ✨🚀</div>
+    <div id="messages" class="messages"></div>
+
+    <!-- composer -->
+    <div class="composer">
+      <div class="row">
+        <input id="username" class="input" placeholder="Username" style="max-width:150px">
+        <textarea id="messageBox" class="input" placeholder="Type a message..."></textarea>
+        <button id="sendBtn" class="btn">Send</button>
+      </div>
+      <div class="row">
+        <div id="emojiPanel" class="emoji-panel">
+          <span class="emoji-btn">🚀</span>
+          <span class="emoji-btn">✨</span>
+          <span class="emoji-btn">🔥</span>
+          <span class="emoji-btn">💻</span>
+          <span class="emoji-btn">📚</span>
+          <span class="emoji-btn">⭐</span>
+        </div>
+        <input type="file" id="attachFile" accept="image/*,video/*" class="input">
+      </div>
+    </div>
+
+    <!-- receive box -->
+    <div class="composer">
+      <div class="row">
+        <textarea id="receiveBox" class="input" placeholder="Paste ciphertext here to receive"></textarea>
+        <button id="decryptBtn" class="btn">Decrypt &amp; Show</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(async ()=>{
+  const el=id=>document.getElementById(id);
+  const messagesEl=el('messages');
+  let avatarData=null;
+
+  // avatar upload
+  el('avatarFile').addEventListener('change',e=>{
+    const f=e.target.files[0];
+    if(!f) return;
+    const reader=new FileReader();
+    reader.onload=()=>{avatarData=reader.result;};
+    reader.readAsDataURL(f);
+  });
+
+  // emoji insert
+  document.querySelectorAll('.emoji-btn').forEach(btn=>{
+    btn.onclick=()=>{el('messageBox').value+=btn.textContent;};
+  });
+
+  // send message
+  el('sendBtn').onclick=async()=>{
+    const user=el('username').value||'Anon';
+    const text=el('messageBox').value;
+    if(!text&&!el('attachFile').files[0]) return;
+    let attachment=null;
+    if(el('attachFile').files[0]){
+      const f=el('attachFile').files[0];
+      const reader=new FileReader();
+      reader.onload=async()=>{
+        attachment={name:f.name,type:f.type,data:reader.result};
+        await encryptAndAppend(user,text,attachment);
+        el('attachFile').value='';
+      };
+      reader.readAsDataURL(f);
+    }else{
+      await encryptAndAppend(user,text,null);
+    }
+    el('messageBox').value='';
+  };
+
+  async function encryptAndAppend(user,text,attachment){
+    const payload=JSON.stringify({username:user,text,ts:Date.now(),avatar:avatarData,attachment});
+    try{
+      const msg=await openpgp.createMessage({text:payload});
+      const pass=el('passphrase').value;
+      if(!pass){alert("Enter a passphrase first");return;}
+      const armored=await openpgp.encrypt({message:msg,passwords:[pass],format:'armored'});
+      appendMessage(JSON.parse(payload),armored);
+    }catch(e){alert("Encrypt failed: "+e.message);}
+  }
+
+  // receive/decrypt
+  async function handleReceive(cipher){
+    if(!cipher.includes('-----BEGIN PGP MESSAGE-----')){
+      appendSystem('⚠️ Not valid ciphertext');return;
+    }
+    try{
+      const msg=await openpgp.readMessage({armoredMessage:cipher});
+      const pass=el('passphrase').value;
+      if(!pass){appendSystem('❌ No passphrase entered');return;}
+      const {data:plain}=await openpgp.decrypt({message:msg,passwords:[pass],format:'utf8'});
+      const payload=JSON.parse(plain);
+      appendMessage(payload,cipher);
+    }catch(e){appendSystem('❌ Failed to decrypt');}
+  }
+
+  el('decryptBtn').onclick=()=>{
+    const txt=el('receiveBox').value.trim();
+    if(!txt) return;
+    handleReceive(txt);
+    el('receiveBox').value='';
+  };
+  el('receiveBox').addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();el('decryptBtn').click();}
+  });
+
+  // append message
+  function appendMessage(payload,cipher){
+    const wrap=document.createElement('div');wrap.className='msg';
+    const avatar=document.createElement('div');avatar.className='avatar';
+    if(payload.avatar){avatar.style.backgroundImage=`url(${payload.avatar})`;avatar.textContent='';}
+    else avatar.textContent=payload.username[0].toUpperCase();
+    const bubble=document.createElement('div');bubble.className='bubble';
+    const meta=document.createElement('div');meta.className='meta';
+    meta.textContent=payload.username+' · '+new Date(payload.ts).toLocaleTimeString();
+    const txt=document.createElement('div');txt.textContent=payload.text;
+    bubble.appendChild(meta);bubble.appendChild(txt);
+    if(payload.attachment){
+      if(payload.attachment.type.startsWith("image/")){
+        const img=document.createElement('img');img.src=payload.attachment.data;img.className='inline-img';bubble.appendChild(img);
+      }else if(payload.attachment.type.startsWith("video/")){
+        const v=document.createElement('video');v.src=payload.attachment.data;v.controls=true;v.className='inline-video';bubble.appendChild(v);
+      }
+    }
+    const tools=document.createElement('div');tools.style.marginTop='6px';tools.style.display='flex';tools.style.gap='6px';
+    const copyBtn=document.createElement('button');copyBtn.className='btn';copyBtn.textContent='Copy Ciphertext';copyBtn.style.fontSize='11px';
+    copyBtn.onclick=async()=>{await navigator.clipboard.writeText(cipher);alert("Ciphertext copied!");};
+    const showBtn=document.createElement('button');showBtn.className='btn';showBtn.textContent='Show Ciphertext';showBtn.style.fontSize='11px';
+    showBtn.onclick=()=>{const box=document.createElement('div');box.className='cipherbox';box.textContent=cipher;bubble.appendChild(box);showBtn.disabled=true;};
+    tools.appendChild(copyBtn);tools.appendChild(showBtn);
+    bubble.appendChild(tools);
+    wrap.appendChild(avatar);wrap.appendChild(bubble);
+    messagesEl.appendChild(wrap);messagesEl.scrollTop=messagesEl.scrollHeight;
+  }
+
+  function appendSystem(msg){
+    const div=document.createElement('div');div.className='system';div.textContent=msg;
+    messagesEl.appendChild(div);messagesEl.scrollTop=messagesEl.scrollHeight;
+  }
+})();
+</script>
+
+
+</body></html>
