@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Plugga Dashboard — Complete</title>
+<style>
+/* Cascadia neon theme */
+@font-face{ font-family:"Cascadia Code"; src: local("Cascadia Code"), local("CascadiaCode"), local("Fira Code"); }
+:root{
+  --bg:#051225; --panel:#071827; --muted:#9fb4c7; --neon:#38bdf8; --accent:#7dd3fc;
+  --glass: rgba(255,255,255,0.03); --glow: 0 18px 60px rgba(56,189,248,0.07);
+}
+html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg),#02111a);font-family:"Cascadia Code",monospace;color:#e6eef6}
+.app{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px}
+.shell{width:100%;max-width:1200px;border-radius:14px;padding:18px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);box-shadow:var(--glow);border:1px solid rgba(255,255,255,0.03)}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.brand{display:flex;gap:12px;align-items:center}
+.brand .logo{font-size:28px}
+.brand .title{font-size:20px;color:var(--neon);font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:18px}
+.cube{height:140px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(0,0,0,0.02));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:transform .22s ease, box-shadow .22s ease;border:1px solid rgba(255,255,255,0.03); position:relative; overflow:hidden;}
+.cube:hover{transform:translateY(-6px) rotateX(6deg);box-shadow:0 28px 60px rgba(56,189,248,0.08)}
+.cube .icon{font-size:28px}
+.cube .label{font-weight:700;color:var(--neon)}
+.cube .desc{font-size:12px;color:var(--muted)}
+.glow-outline{box-shadow:0 20px 60px rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.12)}
+.footer{display:flex;justify-content:space-between;align-items:center;margin-top:14px;color:var(--muted);font-size:13px}
+
+/* auth */
+.auth-screen{position:fixed;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(2,6,8,0.88),rgba(2,6,8,0.9));z-index:1300}
+.auth-box{width:420px;max-width:92%;padding:18px;border-radius:12px;background:linear-gradient(180deg,rgba(3,8,12,0.98),rgba(2,6,10,0.98));border:1px solid rgba(56,189,248,0.06);box-shadow:var(--glow)}
+.input{padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--muted);width:100%}
+.btn{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 10px;border-radius:8px;color:var(--muted);cursor:pointer}
+.btn:hover{border-color:rgba(255,255,255,0.12);color:#fff}
+
+/* files modal */
+.modal-backdrop{position:fixed;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,0.45);display:none;align-items:center;justify-content:center;z-index:1200}
+.modal{width:900px;max-width:96%;background:linear-gradient(180deg,rgba(3,8,15,0.96),rgba(2,6,12,0.96));border-radius:12px;padding:14px;border:1px solid rgba(56,189,248,0.06);box-shadow:0 24px 80px rgba(0,0,0,0.6);color:#e6eef6;position:relative}
+.file-row{display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;margin-bottom:8px;background:transparent;border:1px solid rgba(255,255,255,0.02)}
+.viewer{flex:1;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent);border-radius:8px;padding:12px;border:1px solid rgba(255,255,255,0.03);min-height:320px;overflow:auto}
+.small{font-size:12px;color:var(--muted)}
+.tag{display:inline-block;padding:4px 8px;border-radius:999px;background:rgba(56,189,248,0.08);color:var(--neon);font-weight:700;margin-right:6px;font-size:12px}
+.rename-input{padding:6px;border-radius:6px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="shell" id="shell">
+    <div class="header">
+      <div class="brand">
+        <div class="logo">🚀</div>
+        <div>
+          <div class="title">Plugga Dashboard</div>
+          <div class="sub small">Neon Cascadia • Local-only • File-Side Unblockable • Base-64 encryption</div>
+        </div> 
+      </div>
+      <div class="actions">
+        <button id="lockToggle" class="btn">Lock</button>
+        <button id="resetDashboard" class="btn">Reset</button>
+      </div>
+    </div>
+
+    <div class="grid" id="cubeGrid">
+      <div class="cube glow-outline" id="cubeNotes" title="Open Notes">
+        <div class="icon">📓</div>
+        <div class="label">Notes</div>
+        <div class="desc">Open plugganotes.html</div>
+      </div>
+
+      <div class="cube" id="cubeChat" title="Open Chat">
+        <div class="icon">💬</div>
+        <div class="label">Chat</div>
+        <div class="desc">Open pluggachat.html</div>
+      </div>
+
+      <div class="cube" id="cubeMind" title="Open Mindmap">
+        <div class="icon">🧠</div>
+        <div class="label">Mindmap</div>
+        <div class="desc">Open pluggamindmap.html</div>
+      </div>
+
+      <div class="cube" id="cubeSlides" title="Open Slides">
+        <div class="icon">🎥</div>
+        <div class="label">Slides</div>
+        <div class="desc">Open pluggaslides.html</div>
+      </div>
+      <div class="cube" onclick="window.open('pluggadocs.html','_blank')">
+  <div class="icon">📖</div>
+  <div class="label">Docs&Downloads</div>
+  <div class="desc">PluggaWorks Guide</div>
+      </div>
+
+      <div class="cube glow-outline" id="cubeFiles" title="Files Vault">
+        <div class="icon">📁</div>
+        <div class="label">Files</div>
+        <div class="desc">Open Files Vault</div>
+      </div>
+
+      <div class="cube" id="cubeSettings" title="Settings">
+        <div class="icon">⚙️</div>
+        <div class="label">Settings</div>
+        <div class="desc">Dashboard Settings</div>
+      </div>
+    </div>
+    <div class="cube" id="cubeEmulator" title="EmulatorJS" onclick="window.open('emulatorJS.html','_blank')">
+        <div class="icon">🎮</div>
+        <div class="label">EmulatorJS</div>
+        <div class="desc">Emulator</div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div>Local-only • Stored in this browser</div>
+      <div>Plugga Dashboard</div>
+    </div>
+  </div>
+</div>
+
+<!-- Auth screen (locks entire dashboard) -->
+<div class="auth-screen" id="authScreen" style="display:none">
+  <div class="auth-box">
+    <div style="font-weight:800;color:var(--neon);margin-bottom:8px">🔐 Plugga — Enter Password</div>
+    <div style="color:var(--muted);margin-bottom:12px">Set a dashboard password to protect access. Password is stored locally as a salted verifier (PBKDF2).</div>
+
+    <div style="display:flex;gap:8px;margin-bottom:8px">
+      <input id="authPassword" class="input" type="password" placeholder="Dashboard password" />
+      <button id="authBtn" class="btn">Unlock</button>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button id="setDashPassBtn" class="btn">Set password</button>
+      <button id="skipDashBtn" class="btn">Continue without password</button>
+      <button id="clearDashBtn" class="btn">Clear password</button>
+    </div>
+
+    <div class="note">If you clear or forget the password, you cannot recover it — it is only stored as a verifier in your browser.</div>
+  </div>
+</div>
+
+<!-- Files modal -->
+<div class="modal-backdrop" id="filesModalBackdrop" role="dialog" aria-modal="true">
+  <div class="modal" id="filesModal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div style="font-weight:800;color:var(--neon)">📁 Plugga Files</div>
+      <div><button class="btn" id="closeFiles">Close</button></div>
+    </div>
+
+    <div style="display:flex;gap:12px">
+      <div style="width:360px">
+        <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center">
+          <button class="btn" id="addFileBtn">+ Add file</button>
+          <input id="fileInput" type="file" style="display:none" />
+          <button class="btn" id="importFolderBtn">Import multiple</button>
+        </div>
+
+        <div id="filesList" style="max-height:400px;overflow:auto;padding-right:6px"></div>
+
+        <div style="margin-top:8px">
+          <div class="small">Files section name</div>
+          <div style="display:flex;gap:8px;margin-top:6px">
+            <input id="filesSectionName" class="input" value="My Files" />
+            <button class="btn" id="renameFilesSection">Rename</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="viewer" id="fileViewer">
+        <div id="viewerHeader" style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:700" id="viewerTitle">Select a file to preview</div>
+          <div>
+            <button class="btn" id="openInTabBtn">Open in tab</button>
+            <button class="btn" id="downloadFileBtn">Download</button>
+          </div>
+        </div>
+        <div id="viewerContent" style="margin-top:12px;color:var(--muted)">No file selected</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Plugga Dashboard — JS
+   - Dashboard master password (PBKDF2 verifier stored locally)
+   - Files vault (localStorage) with upload, preview, open in about:blank, download, rename, delete
+   - App cubes open local files (must be in same folder as dashboard) via window.open(...)
+*/
+
+// ---------- Helpers ----------
+const AUTH_KEY = 'plugga_dashboard_auth_v1';
+const FILES_KEY = 'plugga_files_v1';
+let files = []; // stored file records [{id,name,type,size,contentB64}]
+let selectedFile = null;
+
+// Binary/base64 helpers
+function arrayBufferToBase64(buf){
+  let binary = '';
+  const bytes = new Uint8Array(buf);
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    const sub = bytes.subarray(i, i + chunk);
+    binary += String.fromCharCode.apply(null, sub);
+  }
+  return btoa(binary);
+}
+function base64ToArrayBuffer(base64){
+  const binary = atob(base64);
+  const len = binary.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
+}
+function uid(prefix='id'){ return prefix+'_'+Math.random().toString(36).slice(2,9); }
+function escapeHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ---------- PBKDF2 verifier helpers (no plaintext storage) ----------
+async function getRandomBytes(len){ const b = new Uint8Array(len); crypto.getRandomValues(b); return b; }
+function ab2hex(buf){ const b=new Uint8Array(buf); return Array.from(b).map(x=>x.toString(16).padStart(2,'0')).join(''); }
+function hex2ab(hex){ const len=hex.length/2; const a=new Uint8Array(len); for(let i=0;i<len;i++) a[i]=parseInt(hex.substr(i*2,2),16); return a.buffer; }
+
+async function deriveVerifier(password, saltHex, iterations=200000){
+  const enc = new TextEncoder();
+  const salt = hex2ab(saltHex);
+  const baseKey = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({name:'PBKDF2', salt, iterations, hash:'SHA-256'}, baseKey, 256);
+  return ab2hex(bits);
+}
+
+// ---------- Dashboard auth ----------
+async function hasDashboardAuth(){ return !!localStorage.getItem(AUTH_KEY); }
+async function setDashboardPassword(password){
+  const salt = ab2hex(await getRandomBytes(16));
+  const verifier = await deriveVerifier(password, salt);
+  localStorage.setItem(AUTH_KEY, JSON.stringify({ salt, verifier }));
+}
+async function clearDashboardPassword(){
+  localStorage.removeItem(AUTH_KEY);
+}
+async function verifyDashboardPassword(password){
+  const raw = localStorage.getItem(AUTH_KEY); if(!raw) return false;
+  try{
+    const rec = JSON.parse(raw);
+    const candidate = await deriveVerifier(password, rec.salt);
+    return candidate === rec.verifier;
+  }catch(e){ return false; }
+}
+
+// ---------- UI wiring: auth screen ----------
+const authScreen = document.getElementById('authScreen');
+const authPassword = document.getElementById('authPassword');
+const authBtn = document.getElementById('authBtn');
+const setDashPassBtn = document.getElementById('setDashPassBtn');
+const skipDashBtn = document.getElementById('skipDashBtn');
+const clearDashBtn = document.getElementById('clearDashBtn');
+
+async function showAuthScreen(){
+  authScreen.style.display = 'flex';
+  authPassword.value = '';
+  authPassword.focus();
+}
+function hideAuthScreen(){ authScreen.style.display = 'none'; }
+
+(async function initAuth(){
+  if(await hasDashboardAuth()){
+    await showAuthScreen();
+  } else {
+    // show auth screen so user may set password or continue
+    await showAuthScreen();
+  }
+})();
+
+authBtn.addEventListener('click', async ()=>{
+  const p = authPassword.value || '';
+  if(!p) return alert('Enter password');
+  const ok = await verifyDashboardPassword(p);
+  if(ok){ hideAuthScreen(); alert('Dashboard unlocked'); }
+  else alert('Wrong password');
+});
+setDashPassBtn.addEventListener('click', async ()=>{
+  const p = prompt('Set a dashboard password (will protect the dashboard). Choose a strong passphrase:');
+  if(!p) return;
+  await setDashboardPassword(p);
+  hideAuthScreen();
+  alert('Password set locally. You will be asked for it next time.');
+});
+skipDashBtn.addEventListener('click', ()=> { hideAuthScreen(); });
+clearDashBtn.addEventListener('click', ()=> {
+  if(confirm('Clear stored dashboard password?')){ clearDashboardPassword(); alert('Dashboard password cleared'); }
+});
+
+// lockToggle (show auth)
+document.getElementById('lockToggle').addEventListener('click', ()=> showAuthScreen());
+
+// resetDashboard
+document.getElementById('resetDashboard').addEventListener('click', ()=>{
+  if(!confirm('Reset Plugga Dashboard local data? This will clear stored files and password.')) return;
+  localStorage.removeItem(FILES_KEY);
+  localStorage.removeItem(AUTH_KEY);
+  files = [];
+  renderFilesList();
+  alert('Reset complete.');
+});
+
+// ---------- Cube actions (open local files in same folder) ----------
+document.getElementById('cubeNotes').addEventListener('click', ()=> {
+  // open local file plugganotes.html (must be in same folder)
+  window.open('plugganotes.html', '_blank');
+});
+document.getElementById('cubeChat').addEventListener('click', ()=> {
+  window.open('pluggachat.html', '_blank');
+});
+document.getElementById('cubeMind').addEventListener('click', ()=> {
+  window.open('pluggamindmap.html', '_blank');
+});
+document.getElementById('cubeSlides').addEventListener('click', ()=> {
+  window.open('pluggaslides.html', '_blank');
+});
+document.getElementById('cubeSettings').addEventListener('click', ()=> {
+  alert('Settings placeholder — coming soon.');
+});
+
+// ---------- Files vault: load/save ----------
+function loadFilesFromStorage(){
+  try{ const raw = localStorage.getItem(FILES_KEY); files = raw ? JSON.parse(raw) : []; }catch(e){ files = []; }
+  const section = localStorage.getItem('plugga_files_section_name'); if(section) document.getElementById('filesSectionName').value = section;
+}
+function saveFilesToStorage(){ localStorage.setItem(FILES_KEY, JSON.stringify(files)); localStorage.setItem('plugga_files_section_name', document.getElementById('filesSectionName').value||'My Files'); }
+
+// render files list
+function renderFilesList(){
+  const list = document.getElementById('filesList');
+  list.innerHTML = '';
+  if(files.length === 0){
+    list.innerHTML = '<div style="color:var(--muted);padding:12px">No files yet. Click + Add file to upload an HTML, TXT, image, or PDF.</div>';
+    return;
+  }
+  files.forEach((f, i) => {
+    const row = document.createElement('div'); row.className='file-row';
+    const meta = document.createElement('div'); meta.style.flex='1';
+    meta.innerHTML = `<div style="font-weight:700;color:#e6eef6">${escapeHtml(f.name)}</div><div style="font-size:12px;color:var(--muted)">${escapeHtml(f.type||'')} • ${f.size||''}</div>`;
+    const actions = document.createElement('div'); actions.style.display='flex'; actions.style.gap='8px';
+    const openBtn = document.createElement('button'); openBtn.className='btn'; openBtn.textContent='Open'; openBtn.onclick = ()=> openFileInTab(i);
+    const previewBtn = document.createElement('button'); previewBtn.className='btn'; previewBtn.textContent='Preview'; previewBtn.onclick = ()=> previewFile(i);
+    const renameBtn = document.createElement('button'); renameBtn.className='btn'; renameBtn.textContent='Rename'; renameBtn.onclick = ()=> renameFile(i);
+    const delBtn = document.createElement('button'); delBtn.className='btn'; delBtn.textContent='Delete'; delBtn.onclick = ()=> { if(confirm('Delete this file?')){ files.splice(i,1); saveFilesToStorage(); renderFilesList(); viewerClear(); } };
+    actions.appendChild(openBtn); actions.appendChild(previewBtn); actions.appendChild(renameBtn); actions.appendChild(delBtn);
+    row.appendChild(meta); row.appendChild(actions);
+    list.appendChild(row);
+  });
+}
+
+// ---------- File upload ----------
+document.getElementById('addFileBtn').addEventListener('click', ()=> document.getElementById('fileInput').click());
+document.getElementById('fileInput').addEventListener('change', async (e)=>{
+  const f = e.target.files[0]; if(!f) return;
+  const arr = await f.arrayBuffer();
+  const b64 = arrayBufferToBase64(arr);
+  files.push({ id: uid('f'), name: f.name, type: f.type||guessMimeByName(f.name), size: humanFileSize(arr.byteLength), contentB64: b64 });
+  saveFilesToStorage();
+  renderFilesList();
+  e.target.value = '';
+  alert('File added to Plugga Files');
+});
+
+// support select multiple / drag folder basic import
+document.getElementById('importFolderBtn').addEventListener('click', ()=> {
+  const inp = document.createElement('input'); inp.type='file'; inp.multiple=true;
+  inp.onchange = async (ev)=>{
+    const list = ev.target.files;
+    for(const f of list){
+      const ab = await f.arrayBuffer();
+      files.push({ id: uid('f'), name: f.name, type: f.type||guessMimeByName(f.name), size: humanFileSize(ab.byteLength), contentB64: arrayBufferToBase64(ab) });
+    }
+    saveFilesToStorage(); renderFilesList(); alert('Imported files');
+  };
+  inp.click();
+});
+
+// preview, open, download helpers
+let currentPreview = null;
+function previewFile(index){
+  const f = files[index];
+  if(!f) return;
+  currentPreview = f;
+  document.getElementById('viewerTitle').textContent = f.name + ' • ' + (f.type||'binary');
+  const mime = f.type || '';
+  const contentEl = document.getElementById('viewerContent');
+  if(mime.startsWith('image/')){
+    const blob = new Blob([base64ToArrayBuffer(f.contentB64)], { type: mime });
+    const url = URL.createObjectURL(blob);
+    contentEl.innerHTML = `<img src="${url}" style="max-width:100%;border-radius:8px" />`;
+  } else if(mime.startsWith('text/') || mime === 'application/json' || mime === 'application/javascript' || f.name.match(/\\.(html|txt|md)$/i)){
+    const txt = new TextDecoder().decode(base64ToArrayBuffer(f.contentB64));
+    contentEl.innerHTML = `<pre style="white-space:pre-wrap;color:var(--muted)">${escapeHtml(txt)}</pre>`;
+  } else if(mime === 'application/pdf'){
+    const blob = new Blob([base64ToArrayBuffer(f.contentB64)], { type: mime });
+    const url = URL.createObjectURL(blob);
+    contentEl.innerHTML = `<iframe src="${url}" style="width:100%;height:100%;border:0;border-radius:8px"></iframe>`;
+  } else {
+    contentEl.innerHTML = `<div style="color:var(--muted)">Binary or unknown file. Use Open in tab or Download.</div>`;
+  }
+  document.getElementById('downloadFileBtn').onclick = ()=> downloadCurrent();
+  document.getElementById('openInTabBtn').onclick = ()=> openCurrentInTab();
+}
+
+function viewerClear(){
+  document.getElementById('viewerTitle').textContent = 'Select a file to preview';
+  document.getElementById('viewerContent').innerHTML = '<div style="color:var(--muted)">No file selected</div>';
+  currentPreview = null;
+}
+
+function openFileInTab(index){
+  const f = files[index];
+  if(!f) return;
+  const blob = new Blob([base64ToArrayBuffer(f.contentB64)], { type: f.type || 'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+  window.open(url, '_blank');
+}
+
+function openCurrentInTab(){
+  if(!currentPreview) return alert('No preview selected');
+  const f = currentPreview;
+  const blob = new Blob([base64ToArrayBuffer(f.contentB64)], { type: f.type || 'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+  window.open(url, '_blank');
+}
+
+function downloadCurrent(){
+  if(!currentPreview) return alert('No preview selected');
+  const f = currentPreview;
+  const blob = new Blob([base64ToArrayBuffer(f.contentB64)], { type: f.type || 'application/octet-stream' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+}
+
+// rename file
+function renameFile(index){
+  const f = files[index];
+  const nn = prompt('Rename file', f.name);
+  if(!nn) return;
+  f.name = nn;
+  saveFilesToStorage();
+  renderFilesList();
+}
+
+// helper mime guess and human size
+function guessMimeByName(name){
+  const ext = (name.split('.').pop()||'').toLowerCase();
+  const map = {'txt':'text/plain','md':'text/markdown','html':'text/html','json':'application/json','png':'image/png','jpg':'image/jpeg','jpeg':'image/jpeg','gif':'image/gif','pdf':'application/pdf'};
+  return map[ext]||'';
+}
+function humanFileSize(bytes){ const units=['B','KB','MB','GB']; let i=0; while(bytes>=1024 && i<units.length-1){ bytes/=1024; i++; } return bytes.toFixed(1)+' '+units[i]; }
+
+// ---------- Files modal wiring ----------
+document.getElementById('cubeFiles').addEventListener('click', ()=> {
+  // require dashboard unlocked
+  document.getElementById('filesModalBackdrop').style.display = 'flex';
+  loadFilesFromStorage();
+  renderFilesList();
+  viewerClear();
+});
+document.getElementById('closeFiles').addEventListener('click', ()=> document.getElementById('filesModalBackdrop').style.display = 'none');
+document.getElementById('renameFilesSection').addEventListener('click', ()=> { localStorage.setItem('plugga_files_section_name', document.getElementById('filesSectionName').value||'My Files'); alert('Renamed'); });
+
+// load files initially
+loadFilesFromStorage();
+renderFilesList();
+
+// allow pressing ESC to close modals
+window.addEventListener('keydown', (e)=> {
+  if(e.key === 'Escape') {
+    document.getElementById('filesModalBackdrop').style.display = 'none';
+    // don't close auth screen by esc for safety
+  }
+});
+
+</script>
+</body>
+</html>

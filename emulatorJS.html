@@ -1,0 +1,255 @@
+<html><head><base target="_blank">
+        <title>EmulatorJS Demo</title>
+        <link rel="icon" href="docs/favicon.ico" sizes="16x16 32x32 48x48 64x64" type="image/vnd.microsoft.icon">
+        <meta name="viewport" content="width = device-width, initial-scale = 1">
+        <style>
+             body, html {
+                height: 100%;
+                background-color: black;
+                color: white;
+            }
+
+            body {
+                margin: 0;
+                overflow: hidden;
+            }
+
+            body, #box, #top {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                flex-direction: column;
+            }
+
+            #box {
+                color: #aaa;
+                height: 20em;
+                width: 30em;
+                max-width: 80%;
+                max-height: 80%;
+                background-color: #333;
+                border-radius: 0.4em;
+                border: 2px solid #555;
+                position: relative;
+                flex-direction: column;
+                transition-duration: 0.2s;
+                overflow: hidden;
+                font-family: monospace;
+                font-weight: bold;
+                font-size: 20px;
+                margin: 5px;
+            }
+
+            #box:hover, #box[drag] {
+                border-color: #38f;
+                color: #ddd
+            }
+
+            #input {
+                cursor: pointer;
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                height: 100%;
+                opacity: 0
+            }
+
+            #display {
+                width: 100%;
+                height: 100%
+            }
+
+            select, button {
+                padding: 0.6em 0.4em;
+                margin: 0.5em;
+                width: 15em;
+                max-width: 100%;
+                font-family: monospace;
+                font-weight: bold;
+                font-size: 16px;
+                background-color: #444;
+                color: #aaa;
+                border-radius: 0.4em;
+                border: 1px solid #555;
+                cursor: pointer;
+                transition-duration: 0.2s
+            }
+
+            select:hover, button:hover {
+                background-color: #666;
+                color: #ddd
+            }
+
+            .logo {
+                width: 130px;
+                height: 130px;
+                filter: drop-shadow(0 0 10px white);
+            }
+
+            #top {
+                margin: 5px;
+            }
+        </style>
+    </head>
+
+    <body>
+        <div id="top">
+            <h1>Pluggasourced EMJS emulator🚀</h1>
+            <img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBxITEBURDxMWFhAVFhMQFxUVEhAQFhUZFRUWGBUXFhUZHSghGholHRUVIjEiJSkrOjAuGB8zRDMtNyotMSsBCgoKDg0OGxAQGysmHyY2Li03NTctLTUtMzcuLS03LTcwNS0tLTcrLS8tKystLS8vLS0tLS0tNy0vLS8tLS8tLf/AABEIAPQAzgMBIgACEQEDEQH/xAAcAAEAAQUBAQAAAAAAAAAAAAAABwMEBQYIAQL/xABIEAABAwICBwUDCAcGBgMAAAABAAIDBBEFIQYHEjFBUWETInGBkSMyoQgUQmJygrHBJDNDUpKishUlY8LR4TRzs8Pw8WR0k//EABsBAQACAwEBAAAAAAAAAAAAAAAEBQECBgMH/8QALxEBAAIBAwMBBQcFAAAAAAAAAAECAwQFERIhMUETYZGh0SIjMjNRUrEkQnGB4f/aAAwDAQACEQMRAD8AnFERAREQEREBERARFCOvPWC5pdhlG+xt+kyNNjZwuIWnwN3eIH7wQZfTvXRBTOdBh7RUTtyMhPsGHPIEG8hHSwz37woexrWJilSSZauVrTfuRO+bsA5WZa48brVkWRVnqXvO1I9znc3Oc4+pV5Q49Vw/qKmeO37k0rPwKxyIJK0c104lTkCp2aqLk8COS31ZGD4uDlN2hWntHiTf0d+zOBd0ElmyNHEgXs5vUcxe17Lm7BcFbNGTxWOmimpJmyROcyRh2mvaS0tI4grA7LRR/qo1htxKExT2bXRC72jISt3dqwcM7AjgSOBCkBAREQEREBERAREQEREBERAREQEREGL0oxhtJRz1Tt0UbngHLadazG+bi0ea43qql8kj5ZHF0j3Okc473OcSXE+JJXR/yg64x4QIx+2niiP2Wh8n4xtXNaAiWRZBAiINpwbFWwx9VjcRxbtb7QWLDHEXAJC+EGRwDGZaOqjqqc2kidtDk4bnNd9UgkHxXYGj2MR1dLFVQ/q5WB4FwS07nNNvpNcC09QVxcp++TjjRfT1FG4/qXtmZc/RluHAdA5t/vrAmNERAREQEREBERAREQEREBERAREQQ/8AKSd+h0o5zuPpGf8AVQro9o9NVuIiADW+8917DoOZ6KaPlJ/8JS/85/8A01baDwUuHYGzEqwF7Xd5kTbXe57yG33XOXkG8UEaYxojUUjTIQ2WG3fABBA524W5has8C+W7guntDNK6HEyYZKNsM2wZGxyNikEjLgEseBmRcXBA38c7QLrG0fFFic9NGPZbQkjH1JAHNaOdrlv3UGtsYSQ1oJcSAAMySdwAW/aO6ANeA6qc7aOewwgAdC62Z8Lear6jtH46nEXmobdsMReGm47znNaCeli71ClPWJp9TYRsU8FOySoe3b2BsxMjZcgOeQLkkg2A5E3GVw0LEdVhEZmw6Rwlb3uykLXNfb6LXWFj438QosxHN5OxsOuWvZYt2XDI5HdnwXSGhenUdc8U1VTinqJGl0TmO2o5gBdwa6ws8C52TfIHNRPru0eNLiIfls1DO0uMruadl1xwNtnzJQR6pQ+TvUFuKvbwfTSC3UPjcPwPqovUiahXf31H1inH8l/yWR06iIsAiIgIiICIiAiIgIiICIiAiIgiH5SLP0GmPKoI9Y3f6LVceD5tDqN7RcQVHtPqtD6iJpPm9g+8tx+Uc3+7IDyq2D1hm/0Wo6lNKYmxT4bVsL4ZA+VoLS9pDgGyRuHAHIjhcnO5F8WtFY5nwzETM8Q1bVfiL24pQsafdn38mvY5snlsly3HWHo7W4niT6inY2KFrWwMfLJsukDC679loJaCXGwNsgFnsD0apKZzzTRFu2XZucXva07mB+8D/wAzWyQrmNXv1ot04Ijj9ZTqaPiObtL1d4JiGHVrH1DY5YHgwyPjeHOY1xBDiHAEgOA3A5ErTNekLxjUzn+69kD4/sdm1uX32vU4x0rNrtA1u2RYusNojldYnSfRimrmBlSwktuGPa7Zey+/ZO63Qgjos4d/msx7avb9Y+nr8mltL+1CGr2qqH4jQwRuJDaqKQDiGtdeTPlsB9+i3n5SdQ01FJGD3mxyvI6Pe0D4sd6LdNCNEaHDXOlhZI+oILe1lcx5aDvDAA0NvbfYnrZQnrRr6mbE5X1cbonWa2ONxa7ZiF9izm3DrnaJIJzJHBX2n1mDUfl2if5+CNfHavmGpqQdRB/vuL/lz/8ATKj5btqXm2ccpORMzP4oJAPjZSmjqtERYBERAREQEREBERAREQEREBERBG+v6DawZzre5NC/wuSz/Oo91dULY6Zr7Dbl77jxIuQ0X5AfiVKOuuLawOq5t7B3pPHf4XUGas3zyTPhjeQ1kTpg05i4ewW8DtqDuGC+fD00n/r30+StL82TFSrIU4uVrOH4433ZmOa8ZGwLxfyz+Cy0WMxDcXnwil/MLh8mG9bcTErW1omOzYNwVCeVrWlzyA0Zkk2AWIlx8nKOJ1+chDB6C5PwWNmL5HB0ztojMNA2WN8G8+puVtfH1ee0NK0ldVGKSPeDGdmIcwNp/U390dN/4KK9b9UH1MIP6xsRufql52RfxD/VSayNzvcHnwUX62MGkiqI5nEuZKzZH1XMPebu3WcD5u5K/wBo0WSuWMtq8REdvej6rLTo6KzzLRVldFcT+bV1NUk2bFNFI6wv3Q4bYt1bcLLaFRwybcMrQXHMFW+lOjfzbvsN4ybeC6ZXOvQeS9Wl6odIRWYVCXG80I+ayXJJvGAGuJO/aZsG/Mnkt0WAREQEREBERAREQEREBERARFYY7jENJTvqal2zFGLk8Tya0cXE5AINF1+Yu2LCXQE+0qZI42i+dmObI93h3APvhRpqKoS6pqpR7rIGxnxkka4fCJy1jTXSioxWt7RwdYkRQQNu7YaTZrQB7z3HeeJPIADonVxoaMPw9sD7GokPazOGY2yLBoPJosOpueKDWcbwhxd2sOT+I3X/AN1iG18zcntf5gqQ8RoS03AyWP2OirtTt2LPbqntKTi1NqRx5avBPK/3Yz4kWHxWXosMcc5Dc8huWcpaFzuCzlFhYbmd6afbMGGerjmfeZNVe8ceIY/D8IuMxYLD6xdCvneHyxxi87Pbxcy9gPdH2mlzfEjkt6a225eqwRnE1HVOjeHsNnDNZfHdJX1MbWObYDM9VseuzRj5niTpIxaCqvUM5B9/bM/iId0EgHBR+thv+pjS75jiAZK61LU7MMhJsGOv7KQ+BJB6PJ4LqJcPLpPUnp0KymFHUO/S4GgAk3M0QsA6/FzcgfI8TbAk5ERAREQEREBERAREQEREFGsqmRRullcGRsaXuc42DQBcklcta0dPX4nUWYS2iiJ7KM5bR3GV4/ePAcBlxJOx68dPDUzHD6Z36NC72rgcppG/Ry3sYfVwvwBUTWQTT8n/AEOD3OxOdt2sJipweLt0knl7o67XIKdlidE8OZT0UFPHuijZGeF3Ad9x6l1z5rLLApyxBwzVp/ZbL3V8SvhsmaBFCG7gqiLwuCD1F8GVvMKm+raOKDRNeWCiowp72i8tMRUt57I7so8Nlxd9wLmJdk1cTZ2SQvzZKx8ThzD2lp+BXHVRC5j3MeLOa4sI5FpsfwWYFNXmEYnLTTx1FO4tmicHtcOY3g8wRcEcQSFZosjrnV/ppDidN2sdmzss2aK+cbjxHNhsbHxG8FbQuNNFtIZ6CqZVUzrPbk5pvsyMPvMeOLTbyIB3gLrXRbH4a6kjqqc9x4zafeY4ZOY7qD65HcQsDLIiICIiAiIgIiIC07WxpMaDDJJYzaeQiniPEOeDdw6taHEdQFuKgH5R+LbdVTUbTlHG6d3IuldstB6gRk/fQQ/FEXGzRmr7AKCSerhhhG1I6RoA4ZG7iTyABJ6Be1bOxjDB+seNpx5N4Dz/AA8VNmoTQ0R05xGdvtJrtiBHuxA5usf3nD0aOaCS6GB++9gsoxlt5uvoIsDxwVGCPiVXRAXw6IFfaILSWgaeJVhPhjhm03WaRBrrHuYe8LKKNdOgjdk4pRssCb1MbRkCf2wHU+9bidr94qdJ6drhmFjzRizopGh0T2ujc1wu1zXCzmkciCQsjj2AMd3XnZPB3Dz5eK8qqRzD3hlwO8HwKzOnGjbqHEJqTMsa7ajcfpRvzYb8TbI9QVbU12N2JReE+ZZf6TfzCyMQpO1E6XGlrfmcrv0eqIaLnJk25hHLa9w8zsclHeI0ZieWndvB4EcCFbMeQQWkhwIIINiCNxB5oO4EWv6A4/8APsOgqjbbczZktlaRndky4AkEjoQtgWAREQEREBERB45wAucgMyTlZclaRYuK7FKiscfY7bnNyI9lGNmPI7iWtblzKnTXbpP8zw10TDaeqvTs5hlvbP8AJp2b83hc4SDYpwOMpufstt+ZHogvdG8KfiOIxQC4M0neI+hGM3kfZY028AuvaWnZHG2ONobGxrY2tGQa1oAaAOQACg/5OGCXfU1zh7oFLGerrPl87CP+IqdUkERFgeFy9VF57wVZAREQEREBeFq9RBDHyh8IFqWuAFw51K82zIIMkefQtk/iUTVdcwx7K6I100Xa4JU2F3R9lMOmxI3aP8JcuWFmBmT7Wk+vCdn7pzb+Y8lhll8CzbM3gWA+h/3WIKyJu+TdjfeqaFx37NWwdRaOX/tehU5rkvVTivzbGKV97NfJ83dyImGwL9A5zT5LrRYBERAREQF4Tz3L1aBrt0hdSYU9sZtLUOFK0je1rgTIf4Wlvi4IIN1qaVf2hiL5GG9PH7CHkWNJu/7zrnw2RwWvYs79WOAjb8S4lWkERc4NG8rKaS0RidGDxibn1Bdf8lkdJam8M7DBqYEd6UOqXde0cS0/wbHot1VjgVIIaWCFu6OGKIeDGNb+SvlqCIiCg73wq6o/TVZAREQEREBERBr+sJl8Jrh/8WoPpG4/kuQF2Bp+62E13/1akesTguP1mBmMDyinf9VrfUk/ksOVlnHs6No4yOL/AC3D8L+axKyPuGVzHNew2c0hwPIg3B9Qu2KKoEkbJG7nta8eDgCPxXEi7D0CffCqEnf80pvhE0LAzyIiAiIgKH/lJQE0dLJ9Fs7mHxfGSP6CpgWp6c1Ebwymc1rztNmNwHbOybsI5Ovn5dV4anUVwY5yW9G+PHN7dMOYItHK3Y7VtNNs77iN1/G2+3kqtTI6op8/1sG0bHIlv0vMWB9V0KxgstH0/wBFNsGrpBs1TBdwaP1zRwI/fHA8d3K1LpN+jJk6MteIn1+v1TMui6a81nlO6KEtVutwEto8UcBubFUOOXRkx4dH+vNTaugQBERBQB76rqhbvqugIiICIiAiLA4/j/YyNhYAXlu2SbkAEkDLmbH0XlnzUw0m9/ENqUm88QsNbFUI8FrHHjEI/wD9HtjH9S5WpaTaG05wYzmcyfAcV0vpheuoZKad+xG7Ze57G94dm4P3E23tC5he+/gMgvLSa7Fqon2fPb3fq2yYrY/xMvWiOXZ2ZA0NAaBa4sBYcVSZgMrheMtf4OsfQrFrJ4HUvZIC11hxUx5sfPC5ji14LXDgRZdm6N0Jgo6eA74oIYT4sja0/gucNH8O/tDEYBYdlC+OWZ53bAeCW9SbW+PBdPtcCLg3BzBGYK0i9ZtNYnvDPE8cvURFswoVtYyJhkldssHH8ABxKwB0ziv3YpCOdmD81baduJdCz6Pff4kbIHpc+qxUUIAXO7nu2TBlnHj9Fhp9LW9OqzL1emeVooTtcC8gAeQ3+oWvQB73mSQ3e43JKvexC+mtsqLVbjm1EcXlMx4aY/ww9C+ZG3C+0UB7IS1maNdhL85iHspT3gBkx5/J2/xv0Wc1X62H0YbSV5dJRizWSZufAOAtvdGOW8DdfILfsbwxlRC+KQXa8Ef+uv8Aoue8Yw19PO+GTe077W2hwcPELtdm13t8fs7fir84VGrw9FuqPEuzKOrjljbLC9r43gOa9pDmuB4ghVlyfoBrAqcMk7hMlK43kgc47J+tGfoP6jfxBsLdN6MaQ09fTNqaV21G7Ig5OY4e8x7eDhceoIuCCrlEZMtzuvpEWAREQEREFOSUDetD0seDXNI4xM+D3/7LaMWcVpuNf8Sz7H+Zyrt1j+mn/STpPzIfWIi8Lm/vNLfUELmqSMtcWuFnNJaQeBBsQump2XYtB0k0KhqHmQXZId7m2s7q5p49RZUu0aymCbRfxKbqsM5Iia+iIVXoaaSWRsULS6R5sGt3n/bqt7ptWw2vaTkt5NjDT6lx/Bb9ozo5BSi0LAHHe4957vFx4dBkrfUbvhx1+x3n5ImPR3mftdoNCdGRQ0uybGd9nyvHP6LQf3W3PmSeKkDQ6pLmSRu+g4EdA++XqCfNYQDJZDRicMmcw5doAB4tvYeYJ9FSbdqbTrYvee9uY+Pj58Jeoxx7GYiPDbERF2Cpanp22xgd1kb67J/IrFxHJZbWAfZRc+1/yOv+Sw1L7q4vfK8amZ/x/C40c/dQrIiKlShERB4Qo81q6N9rD86ib7SP3gN5Zx9N/qpEVOZgIIO45FSNJqbafLGSvo88uOL14ly+pK1CY5JDijaYEmGpa9rm8A6Njnsf42a5v3l7WaqKmaolFC6HZB2xG97o3gHiO6QWg5b8rjzkDVZqpdQT/PK2Rj6gNc2NkdyyPaFnOLiAS6xIsBYXO/h9Cw5q5aReniVHes1niUqIiLdqIiICIhKDE4u1R3NisU9U7sXbTYvYucPdLwbuDTxA2gL8wVgNbmtASF1Fhr7szbLUNPvc2RHlzdx4ZZnG6s2Wp2dS938xH5Ku3WeNNKTpI+8Sc1t2q1mpldwbl92XGRPC3Y6OkV7FFZVLL1JtMgqcrL7t+++6yqIsMM3guO7Vo5zZ+4P3B3jyd+Kz6j+cC2ar4TpT2JLJiXR27p3uaeV+Itf0XS7du0zxjzfH6/VAz6T+6nwfWm1UH1EcDf2YL3eL7WHiAL/eVtE2wWvxVxfM+R/vOc5xvwud3lu8lmo6oFUe5ZbZs03TMFOikQuUXw2QL6uq57PUXi9QF4vUQYrEZXxObPCbSRm45EcQRxB3Le9H8ehq4w6Jw7QAF8e0C+M9RvtcGx4rS8TF2lRRpmHxFtRA90c0ZyfG50bgHZGzmkEcPiuk2PUzWfZz4lB1mKJjqdQIuZ8E104nCA2Yx1Df8Vmy+3IPZb1IK2um+UA39rQEHmyoB+BjFvVdVwq02ooVqPlAMt7OgcT9aoa0fBhWs41rwxGUFtO2KnaeLWmWQfef3f5UE/47jtNRxGasmZFHwLjm42vZjRm53QArn3WTrYmrg6mow6GiPdcd0sw47dvdYf3Rv4nOwj7E8TnqJDLUyvlkP0pHuebb7C+4Z7grRAUx6DwbMMbeIa2/ja5+Kh+Fm04N5kD1NlNmjBFgqfebfdxCboo+1Mt0h3KoqcRyX3dcis3q8JXy+QBY+rrgFmKzIvnzAK3lrgOK1ytxe3FX+DaOVlVZ1uyhOe3ICLjm1m8/AdVMw6LJlniIed8laR3l5XYqLZFbLofo2SDPVs94bLI3DMAkHacOByFh4rMYFolT0xD7dpMP2j7Eg/Vbub+PVZ9dDotrrinqv3lX5tV1RxVqON6DslkdLBJ2b3EuLSNphJ3kZ3bfz8Frdbo7Ww59n2jRxiO3/Lk74KUkUnPtuDLPMxxPuedNTkp2Q03Ei07Lrhw3gggjxBV3Hio5qUquhilFpo2PHJ7Gv/FYGt0Fon+6x0Z5xvcP5XXHwVXl2L9spVddHrDVI8SHNXcdWCvqu1dSjOmqAeTZWlvq9t/6Vr1fhddTZzQuLB9NntW25ktzaPtAKuzbPmp6Peuqpb1bKHhHPC1Omx4Hirl+Li29V06W8T4e8Whf4jUCxUb6WB0rXRxMc97sg1jS9xzG5ozKzuLYyLHNbzqm0cfGHV1Q0tfK3YiaRYiMkEuI4bRDbdG9Ve7VpLReLSiarLHTwg2g1c4tKLsoZgP8QNg+EhasnDqexk76ZrftVFMf6XldSouoVTlybU7jI3U7XfZqKcf1OCsp9VuMM96iefsyQSf0vK6wRBxrV6LV8V+1o6lgHF1PMB/Fs2WIK7hVhiWC01QLVNPFKP8AEijk9LhBxnRH2rPts/qClfAKy1lIeLancKmO1HG+B99rahkIFx9R+00DwAUVYvh81BUup5wQQSWutZsjL917eh+BuFW7jhnJWErS36ZSFT4gLb1UdXrRKXF8t6uXYv1XN20dolZxkq2SqxK3FYhj5aiUQwNL5HbgOXEk8AOZVlhsM9ZMIaZu085k7msH7z3cB/4LlTPoro1FRRbLO9K6xklIsXnkOTRwH4m5Vlott6p5t4Rs+piscR5Y3RfQeKntJPaWo33Iuxh+o07z9Y5+C21EXQ48daRxWFba02nmRERbtRERAREQEREGv41oZR1JLnxbEh/aRHs3eJtk4/aBUNaRUIgqDCxzi29ruLSd/QAfBEULV46cc8d0jDaeeOUjaF6CUYYypka6WT3gJXNcxpHEMAAJ+1db+iKVSsVjiIeNpmZ7iIi3aiIiAiIgKwxnBaeqj7KqibIzeNoZtPNrhm09QQiIIc0/0Lp6LvU75bHPZe5jgOg7oNvElU9XuisNa727pABnZjmNBtwN2k28CERRJx19rxw94tPRymjCMIgpo+ypo2xs3m29x5ucc3HqSr5EUuI4eAiIgIiIP//Z" alt="Logo" class="logo">
+        </div>
+        <div id="box">
+            <input type="file" id="input">
+            Drag ROM file or click here
+        </div>
+
+        <script>
+            let enableDebug = false;
+            let enableThreads = false;
+            const queryString = window.location.search;
+            const urlParams = new URLSearchParams(queryString);
+            if (urlParams.get('debug') == 1) {
+                enableDebug = true;
+                console.log("Debug is enabled");
+            } else {
+                console.log("Debug is disabled");
+            }
+
+            if (urlParams.get('threads') == 1) {
+                if (window.SharedArrayBuffer) {
+                    enableThreads = true;
+                    console.log("Threads are enabled");
+                } else {
+                    console.warn("Threads are disabled as SharedArrayBuffer is not available. Threads requires two headers to be set when sending you html page. See https://stackoverflow.com/a/68630724");
+                    console.log("Threads are disabled");
+                }
+            } else {
+                console.log("Threads are disabled");
+            }
+            
+            input.onchange = async () => {
+                const url = new Blob([input.files[0]])
+                const parts = input.files[0].name.split(".")
+
+                const core = await (async (ext) => {
+                    if (["fds", "nes", "unif", "unf"].includes(ext))
+                        return "nes"
+
+                    if (["smc", "fig", "sfc", "gd3", "gd7", "dx2", "bsx", "swc"].includes(ext))
+                        return "snes"
+
+                    if (["z64", "n64"].includes(ext))
+                        return "n64"
+
+                    if (["pce"].includes(ext))
+                        return "pce"
+
+                    if (["ngp", "ngc"].includes(ext))
+                        return "ngp"
+
+                    if (["ws", "wsc"].includes(ext))
+                        return "ws"
+
+                    if (["col", "cv"].includes(ext))
+                        return "coleco"
+
+                    if (["d64"].includes(ext))
+                        return "vice_x64sc"
+
+                    if (["nds", "gba", "gb", "z64", "n64"].includes(ext))
+                        return ext
+
+                    return await new Promise(resolve => {
+                        var coreValues = {
+                            "Nintendo 64": "n64",
+                            "Nintendo Game Boy": "gb",
+                            "Nintendo Game Boy Advance": "gba",
+                            "Nintendo DS": "nds",
+                            "Nintendo Entertainment System": "nes",
+                            "Super Nintendo Entertainment System": "snes",
+                            "PlayStation": "psx",
+                            "Virtual Boy": "vb",
+                            "Sega Mega Drive": "segaMD",
+                            "Sega Master System": "segaMS",
+                            "Sega CD": "segaCD",
+                            "Atari Lynx": "lynx",
+                            "Sega 32X": "sega32x",
+                            "Atari Jaguar": "jaguar",
+                            "Sega Game Gear": "segaGG",
+                            "Sega Saturn": "segaSaturn",
+                            "Atari 7800": "atari7800",
+                            "Atari 2600": "atari2600",
+                            "NEC TurboGrafx-16/SuperGrafx/PC Engine": "pce",
+                            "NEC PC-FX": "pcfx",
+                            "SNK NeoGeo Pocket (Color)": "ngp",
+                            "Bandai WonderSwan (Color)": "ws",
+                            "ColecoVision": "coleco",
+                            "Commodore 64": "vice_x64sc",
+                            "Commodore 128": "vice_x128",
+                            "Commodore VIC20": "vice_xvic",
+                            "Commodore Plus/4": "vice_xplus4",
+                            "Commodore PET": "vice_xpet"
+                        }
+
+                        const cores = Object.keys(coreValues).sort().reduce(
+                            (obj, key) => { 
+                                obj[key] = coreValues[key]; 
+                                return obj;
+                            }, 
+                            {}
+                        );
+
+                        const button = document.createElement("button")
+                        const select = document.createElement("select")
+
+                        for (const type in cores) {
+                            const option = document.createElement("option")
+
+                            option.value = cores[type]
+                            option.textContent = type
+                            select.appendChild(option)
+                        }
+
+                        button.onclick = () => resolve(select[select.selectedIndex].value)
+                        button.textContent = "Load game"
+                        box.innerHTML = ""
+
+                        box.appendChild(select)
+                        box.appendChild(button)
+                    })
+                })(parts.pop())
+
+                const div = document.createElement("div")
+                const sub = document.createElement("div")
+                const script = document.createElement("script")
+
+                sub.id = "game"
+                div.id = "display"
+
+                const top = document.getElementById("top");
+                top.remove();
+                box.remove()
+                div.appendChild(sub)
+                document.body.appendChild(div)
+
+                window.EJS_player = "#game";
+                window.EJS_gameName = parts.shift();
+                window.EJS_biosUrl = "";
+                window.EJS_gameUrl = url;
+                window.EJS_core = core;
+                window.EJS_pathtodata = "data/";
+                window.EJS_startOnLoaded = true;
+                window.EJS_DEBUG_XX = enableDebug;
+                window.EJS_disableDatabases = true;
+                window.EJS_threads = enableThreads;
+
+                script.src = "data/loader.js";
+                document.body.appendChild(script);
+            }
+            box.ondragover = () => box.setAttribute("drag", true);
+            box.ondragleave = () => box.removeAttribute("drag");
+        </script>
+    
+
+
+</body></html>
