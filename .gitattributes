@@ -1,1 +1,3 @@
 *.html linguist-language=JavaScript
+git commit -m "Update .gitattributes to change language detection"
+git push origin main
