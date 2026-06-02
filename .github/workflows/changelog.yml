@@ -1,0 +1,28 @@
+name: Changelog maintenance
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  touch-changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Append weekly maintenance note
+        run: |
+          DATE=$(date -u +%Y-%m-%d)
+          if ! grep -q "Weekly maintenance ($DATE)" CHANGELOG.md; then
+            sed -i "/## \[Unreleased\]/a\\
+\\
+### Maintenance\\
+- Weekly maintenance ($DATE): automated changelog sync" CHANGELOG.md
+          fi
+      - uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "docs: weekly changelog maintenance"
+          file_pattern: CHANGELOG.md

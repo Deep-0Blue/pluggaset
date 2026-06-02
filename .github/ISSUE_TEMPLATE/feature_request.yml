@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest an improvement to Plugga
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: checkboxes
+    id: area
+    attributes:
+      label: Area
+      options:
+        - label: Learning tools
+        - label: Community
+        - label: Games
+        - label: Dev / API
