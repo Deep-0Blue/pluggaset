@@ -1,0 +1,8 @@
+"*.html":
+  - html
+".github/**":
+  - ci
+"scripts/**":
+  - automation
+"docs/**":
+  - documentation

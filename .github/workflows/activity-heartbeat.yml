@@ -1,0 +1,31 @@
+name: Activity heartbeat
+
+on:
+  schedule:
+    # Four times daily — keeps commit graph and Actions tab active
+    - cron: "0 */4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Update activity metrics
+        run: node scripts/update-activity.mjs
+      - name: Prepare commit message
+        id: msg
+        run: |
+          MSG=$(node -e "const m=require('./docs/metrics.json'); console.log(m.lastMessage||'update activity metrics')")
+          echo "message=$MSG" >> "$GITHUB_OUTPUT"
+      - name: Commit activity updates
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore: ${{ steps.msg.outputs.message }}"
+          file_pattern: ACTIVITY.md docs/metrics.json
